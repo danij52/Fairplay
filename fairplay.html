@@ -1,0 +1,1911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fair Play — Dani & David</title>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<style>
+:root {
+  --dani: #F97316;
+  --dani-light: #FFF7ED;
+  --david: #00A5A5;
+  --david-light: #e0f5f5;
+  --nobody: #8A9099;
+  --nobody-light: #f0f0f0;
+  --bg: #F6F5F3;
+  --card-bg: #FFFFFF;
+  --text: #1A1A1A;
+  --muted: #6B7280;
+  --border: #E5E2DC;
+  --shadow: 0 2px 8px rgba(0,0,0,0.07);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.14);
+  --radius: 10px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+/* ── HEADER ── */
+header {
+  background: #1A1A1A; color: white;
+  padding: 14px 24px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 50;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+header h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.02em; }
+header h1 span { color: #00A5A5; }
+.nav { display: flex; gap: 4px; }
+.nav-btn {
+  background: transparent; color: rgba(255,255,255,0.6);
+  border: 1px solid rgba(255,255,255,0.15);
+  padding: 7px 16px; border-radius: 6px;
+  cursor: pointer; font-size: 0.8rem; font-weight: 500;
+  transition: all 0.15s;
+}
+.nav-btn:hover { color: white; border-color: rgba(255,255,255,0.4); }
+.nav-btn.active { background: white; color: #1A1A1A; border-color: white; }
+
+/* ── BALANCE BAR ── */
+.balance-bar-wrap {
+  background: white; border-bottom: 1px solid var(--border);
+  padding: 10px 24px; display: flex; align-items: center; gap: 16px;
+}
+.balance-label { font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+.balance-label.dani { color: var(--dani); }
+.balance-label.david { color: var(--david); }
+.balance-track {
+  flex: 1; height: 12px; background: var(--border);
+  border-radius: 6px; overflow: hidden; position: relative;
+  display: flex;
+}
+.balance-fill {
+  height: 100%; background: var(--dani);
+  transition: width 0.4s ease;
+}
+.balance-fill-david {
+  height: 100%; background: var(--david);
+  transition: width 0.4s ease;
+}
+.balance-counts { font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
+
+/* ── FILTER BAR ── */
+.filter-bar {
+  background: white; border-bottom: 1px solid var(--border);
+  padding: 10px 24px;
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+}
+.filter-bar input {
+  border: 1px solid var(--border); border-radius: 6px;
+  padding: 6px 12px; font-size: 0.8rem; outline: none;
+  width: 180px; transition: border 0.15s;
+}
+.filter-bar input:focus { border-color: var(--david); }
+.chip {
+  padding: 5px 12px; border-radius: 20px;
+  border: 1px solid var(--border); background: white;
+  cursor: pointer; font-size: 0.75rem; font-weight: 500;
+  transition: all 0.15s; user-select: none;
+}
+.chip:hover { border-color: var(--nobody); }
+.chip.on-dani { background: var(--dani); color: white; border-color: var(--dani); }
+.chip.on-david { background: var(--david); color: white; border-color: var(--david); }
+.chip.on-nobody { background: var(--nobody); color: white; border-color: var(--nobody); }
+.chip.on { background: #1A1A1A; color: white; border-color: #1A1A1A; }
+.filter-sep { width: 1px; height: 20px; background: var(--border); }
+
+/* ── CARD GRID ── */
+.grid-wrap { padding: 20px 24px; }
+.category-section { margin-bottom: 28px; }
+.category-title {
+  font-size: 1rem; font-weight: 800; letter-spacing: -0.01em;
+  color: var(--text); margin-bottom: 12px;
+  display: flex; align-items: center; gap: 10px;
+}
+.category-title .cat-count {
+  font-size: 0.68rem; font-weight: 600; color: var(--muted);
+  background: var(--bg); border: 1px solid var(--border);
+  padding: 1px 7px; border-radius: 10px;
+}
+.category-title::after { content: ''; flex: 1; height: 2px; background: var(--border); border-radius: 2px; }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px;
+}
+
+/* ── CARD ── */
+.card {
+  background: var(--card-bg);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  border: 2px solid transparent;
+  transition: all 0.18s;
+  position: relative;
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.card.owner-dani { border-color: var(--dani); }
+.card.owner-david { border-color: var(--david); }
+.card.owner-nobody { border-color: var(--border); opacity: 0.45; }
+.card.owner-nobody:hover { opacity: 1; }
+
+/* Clickable top zone opens modal */
+.card-body {
+  padding: 13px 14px 10px;
+  cursor: pointer;
+  flex: 1;
+}
+.card-body:hover { background: #FAFAF9; }
+
+.card-top { display: flex; justify-content: space-between; align-items: flex-start; }
+.card-name { font-size: 0.82rem; font-weight: 600; line-height: 1.35; }
+.card-icons { display: flex; gap: 4px; align-items: center; flex-shrink: 0; margin-left: 6px; }
+.icon-coffee { width: 16px; height: 16px; color: #92400E; display: inline-block; vertical-align: middle; }
+.icon-unicorn { font-size: 0.9rem; }
+.icon-flag { width: 15px; height: 15px; color: #EF4444; display: inline-block; vertical-align: middle; flex-shrink: 0; }
+
+.card-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+.card-category-tag { font-size: 0.65rem; color: var(--muted); }
+.effort-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--border); flex-shrink: 0;
+}
+.effort-low { background: #22C55E; }
+.effort-medium { background: #FCD34D; }
+.effort-high { background: #EF4444; }
+
+/* Owner quick-assign row */
+.card-owner-row {
+  display: flex; border-top: 1px solid var(--border);
+}
+.qbtn {
+  flex: 1; padding: 6px 4px;
+  border: none; background: transparent;
+  cursor: pointer; font-size: 0.68rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.04em;
+  color: var(--muted);
+  transition: all 0.13s;
+  line-height: 1;
+}
+.qbtn:not(:last-child) { border-right: 1px solid var(--border); }
+.qbtn:hover { background: var(--bg); }
+.qbtn.active-dani { background: var(--dani-light); color: var(--dani); }
+.qbtn.active-david { background: var(--david-light); color: var(--david); }
+.qbtn.active-nobody { background: var(--nobody-light); color: var(--nobody); }
+
+.owner-badge {
+  font-size: 0.68rem; font-weight: 700;
+  padding: 2px 8px; border-radius: 10px;
+  text-transform: uppercase; letter-spacing: 0.04em;
+}
+.badge-dani { background: var(--dani-light); color: var(--dani); }
+.badge-david { background: var(--david-light); color: var(--david); }
+.badge-nobody { background: var(--nobody-light); color: var(--nobody); }
+
+/* ── MODAL ── */
+.overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+  z-index: 200; display: flex; align-items: center; justify-content: center;
+  padding: 20px; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+}
+.overlay.open { opacity: 1; pointer-events: all; }
+.modal {
+  background: white; border-radius: 16px;
+  width: 100%; max-width: 540px; max-height: 88vh;
+  overflow-y: auto; box-shadow: var(--shadow-lg);
+  transform: translateY(16px); transition: transform 0.2s;
+}
+.overlay.open .modal { transform: translateY(0); }
+
+.modal-header {
+  padding: 22px 24px 16px;
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; background: white; z-index: 10;
+}
+.modal-header-row { display: flex; justify-content: space-between; align-items: flex-start; }
+.modal-title { font-size: 1.15rem; font-weight: 700; }
+.modal-close {
+  background: none; border: none; font-size: 1.3rem;
+  cursor: pointer; color: var(--muted); padding: 2px 6px;
+  border-radius: 4px; line-height: 1;
+}
+.modal-close:hover { background: var(--bg); }
+.modal-tags { display: flex; gap: 6px; margin-top: 8px; align-items: center; }
+.tag {
+  font-size: 0.68rem; font-weight: 600; padding: 2px 8px;
+  border-radius: 10px; background: var(--bg); color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.05em;
+}
+.tag-daily { background: #FEF3C7; color: #92400E; }
+.tag-paused { background: #E5E7EB; color: #6B7280; }
+
+.modal-body { padding: 20px 24px; display: flex; flex-direction: column; gap: 18px; }
+
+.section-label {
+  font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.07em; color: var(--muted); margin-bottom: 8px;
+}
+
+/* Owner selector */
+.owner-row { display: flex; gap: 8px; }
+.owner-btn {
+  flex: 1; padding: 9px 6px; border-radius: 8px;
+  border: 2px solid var(--border); background: white;
+  cursor: pointer; font-weight: 700; font-size: 0.8rem;
+  transition: all 0.15s; text-align: center;
+}
+.owner-btn:hover { border-color: var(--nobody); }
+.owner-btn.active-dani { background: var(--dani); color: white; border-color: var(--dani); }
+.owner-btn.active-david { background: var(--david); color: white; border-color: var(--david); }
+.owner-btn.active-nobody { background: var(--nobody-light); border-color: var(--nobody); color: var(--nobody); }
+
+/* Effort */
+.effort-row { display: flex; gap: 8px; }
+.effort-btn {
+  flex: 1; padding: 7px; border-radius: 8px;
+  border: 2px solid var(--border); background: white;
+  cursor: pointer; font-size: 0.78rem; font-weight: 600;
+  transition: all 0.15s; text-align: center;
+}
+.effort-btn.active-low { background: #DCFCE7; border-color: #86EFAC; color: #166534; }
+.effort-btn.active-medium { background: #FEF9C3; border-color: #FCD34D; color: #713F12; }
+.effort-btn.active-high { background: #FEE2E2; border-color: #FCA5A5; color: #991B1B; }
+
+/* MCP */
+.mcp-view { font-size: 0.85rem; line-height: 1.65; color: var(--text); }
+.mcp-edit {
+  width: 100%; font-size: 0.85rem; line-height: 1.65;
+  border: 1px solid var(--border); border-radius: 8px;
+  padding: 10px 12px; resize: vertical; min-height: 100px;
+  font-family: inherit; outline: none; transition: border 0.15s;
+}
+.mcp-edit:focus { border-color: var(--david); }
+
+.btn-row { display: flex; gap: 8px; }
+.btn {
+  padding: 8px 16px; border-radius: 7px; cursor: pointer;
+  font-size: 0.8rem; font-weight: 600; border: none; transition: all 0.15s;
+}
+.btn-primary { background: #1A1A1A; color: white; }
+.btn-primary:hover { background: #333; }
+.btn-secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+.btn-secondary:hover { background: var(--border); }
+.btn-danger { background: #FEE2E2; color: #991B1B; }
+.btn-danger:hover { background: #FECACA; }
+
+/* Notes */
+.notes-edit {
+  width: 100%; font-size: 0.82rem; line-height: 1.55;
+  border: 1px solid var(--border); border-radius: 8px;
+  padding: 9px 12px; resize: vertical; min-height: 60px;
+  font-family: inherit; outline: none; transition: border 0.15s;
+  color: var(--text);
+}
+.notes-edit:focus { border-color: var(--david); }
+
+/* History */
+.history-list { display: flex; flex-direction: column; gap: 6px; }
+.history-item {
+  display: flex; gap: 10px; align-items: center;
+  font-size: 0.78rem; padding: 6px 10px;
+  background: var(--bg); border-radius: 6px;
+}
+.history-dot {
+  width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+}
+.hdot-dani { background: var(--dani); }
+.hdot-david { background: var(--david); }
+.hdot-nobody { background: var(--nobody); }
+.history-who { font-weight: 600; }
+.history-date { color: var(--muted); margin-left: auto; }
+.history-note { color: var(--muted); font-style: italic; margin-top: 2px; font-size: 0.73rem; }
+
+/* Divider */
+.divider { height: 1px; background: var(--border); }
+
+/* ── DASHBOARD ── */
+.dashboard { padding: 24px; max-width: 900px; margin: 0 auto; }
+.dash-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 28px; }
+.stat-card {
+  background: white; border-radius: 12px; padding: 20px;
+  box-shadow: var(--shadow); text-align: center;
+}
+.stat-num { font-size: 2.4rem; font-weight: 800; line-height: 1; }
+.stat-num.dani { color: var(--dani); }
+.stat-num.david { color: var(--david); }
+.stat-num.gray { color: var(--nobody); }
+.stat-sub { font-size: 0.72rem; color: var(--muted); margin-top: 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+.stat-pct { font-size: 0.8rem; font-weight: 600; margin-top: 4px; }
+
+.dash-section { background: white; border-radius: 12px; padding: 20px; box-shadow: var(--shadow); margin-bottom: 16px; }
+.dash-section-title { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); margin-bottom: 14px; }
+
+/* Category breakdown */
+.cat-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.cat-name { font-size: 0.8rem; font-weight: 500; width: 140px; flex-shrink: 0; }
+.cat-bar-wrap { flex: 1; height: 10px; background: var(--bg); border-radius: 5px; overflow: hidden; display: flex; }
+.cat-bar-dani { background: var(--dani); height: 100%; transition: width 0.4s; }
+.cat-bar-david { background: var(--david); height: 100%; transition: width 0.4s; }
+.cat-counts { font-size: 0.72rem; color: var(--muted); width: 60px; text-align: right; flex-shrink: 0; }
+
+/* Recent history */
+.global-history { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow-y: auto; }
+.gh-item { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; background: var(--bg); border-radius: 7px; }
+.gh-badge {
+  font-size: 0.65rem; font-weight: 700; padding: 2px 7px;
+  border-radius: 8px; white-space: nowrap;
+}
+.gh-card-name { font-size: 0.82rem; font-weight: 600; }
+.gh-date { font-size: 0.72rem; color: var(--muted); margin-left: auto; white-space: nowrap; flex-shrink: 0; }
+.gh-arrow { font-size: 0.75rem; color: var(--muted); }
+
+/* ── CHECK-IN VIEW ── */
+.checkin-wrap { padding: 24px; max-width: 860px; margin: 0 auto; }
+
+.ci-landing {
+  background: white; border-radius: 12px; padding: 28px;
+  box-shadow: var(--shadow); text-align: center;
+}
+.ci-landing h2 { font-size: 1.2rem; font-weight: 700; margin-bottom: 8px; }
+.ci-landing p { font-size: 0.85rem; color: var(--muted); line-height: 1.65; max-width: 480px; margin: 0 auto 20px; }
+
+/* Active check-in header */
+.ci-header {
+  background: white; border-radius: 12px; padding: 20px;
+  box-shadow: var(--shadow); margin-bottom: 14px;
+}
+.ci-header-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.ci-date { font-size: 1rem; font-weight: 700; }
+.ci-subtitle { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+.ci-session-note {
+  width: 100%; margin-top: 14px;
+  font-size: 0.83rem; font-family: inherit;
+  border: 1px solid var(--border); border-radius: 8px;
+  padding: 9px 12px; resize: none; outline: none;
+  transition: border 0.15s;
+}
+.ci-session-note:focus { border-color: var(--david); }
+
+/* Card list */
+.ci-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+.ci-row {
+  background: white; border-radius: 10px;
+  box-shadow: var(--shadow);
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--border);
+  transition: border-color 0.15s;
+}
+.ci-row.owner-dani { border-left-color: var(--dani); }
+.ci-row.owner-david { border-left-color: var(--david); }
+.ci-row.changed { background: #FFFBEB; }
+
+.ci-info { flex: 1; min-width: 0; }
+.ci-name { font-size: 0.85rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ci-cat { font-size: 0.68rem; color: var(--muted); }
+
+.ci-btns { display: flex; gap: 0; flex-shrink: 0; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; }
+.ci-btn {
+  padding: 5px 11px; border: none; background: white;
+  cursor: pointer; font-size: 0.72rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.04em;
+  color: var(--muted); transition: all 0.13s; line-height: 1;
+}
+.ci-btn:not(:last-child) { border-right: 1px solid var(--border); }
+.ci-btn:hover { background: var(--bg); }
+.ci-btn.active-dani { background: var(--dani-light); color: var(--dani); }
+.ci-btn.active-david { background: var(--david-light); color: var(--david); }
+.ci-btn.active-nobody { background: var(--nobody-light); color: var(--nobody); }
+
+.ci-note-input {
+  font-size: 0.75rem; font-family: inherit;
+  border: 1px solid var(--border); border-radius: 6px;
+  padding: 5px 9px; outline: none; width: 160px; flex-shrink: 0;
+  transition: border 0.15s; color: var(--text);
+}
+.ci-note-input:focus { border-color: var(--david); }
+
+/* Check-in summary / history */
+.ci-summary {
+  background: white; border-radius: 12px; padding: 20px;
+  box-shadow: var(--shadow); margin-bottom: 12px;
+}
+.ci-summary h3 { font-size: 1rem; font-weight: 700; margin-bottom: 10px; }
+.ci-log-item {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 7px 0; border-bottom: 1px solid var(--border);
+  font-size: 0.8rem;
+}
+.ci-log-item:last-child { border-bottom: none; }
+.ci-arrow { color: var(--muted); font-size: 0.75rem; }
+.ci-hist-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 12px;
+}
+.ci-hist-date { font-size: 0.9rem; font-weight: 700; }
+.ci-hist-meta { font-size: 0.75rem; color: var(--muted); }
+.ci-hist-note { font-size: 0.78rem; color: var(--muted); font-style: italic; margin-top: 6px; padding: 6px 10px; background: var(--bg); border-radius: 6px; }
+
+/* ── HIDDEN CARD ── */
+.card.paused { opacity: 0.35; }
+.card.paused:hover { opacity: 0.75; }
+
+/* ── SPOTLIGHT SEARCH ── */
+.spotlight-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+  z-index: 300; display: flex; align-items: flex-start; justify-content: center;
+  padding-top: 80px; opacity: 0; pointer-events: none; transition: opacity 0.15s;
+}
+.spotlight-overlay.open { opacity: 1; pointer-events: all; }
+.spotlight-box {
+  background: white; border-radius: 14px; width: 100%; max-width: 560px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.25); overflow: hidden;
+}
+.spotlight-input {
+  width: 100%; padding: 16px 20px; font-size: 1rem; border: none; outline: none;
+  border-bottom: 1px solid var(--border); font-family: inherit;
+}
+.spotlight-results { max-height: 380px; overflow-y: auto; }
+.spotlight-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 11px 20px; cursor: pointer; transition: background 0.1s;
+}
+.spotlight-item:hover, .spotlight-item.focused { background: var(--bg); }
+.spotlight-item-name { font-size: 0.88rem; font-weight: 600; flex: 1; }
+.spotlight-item-meta { font-size: 0.72rem; color: var(--muted); }
+.spotlight-empty { padding: 24px; text-align: center; color: var(--muted); font-size: 0.85rem; }
+.spotlight-hint { padding: 8px 20px; font-size: 0.72rem; color: var(--muted); border-top: 1px solid var(--border); display: flex; gap: 16px; }
+
+/* ── CHECK-IN REDESIGN ── */
+.ci-phase { background: white; border-radius: 12px; padding: 22px; box-shadow: var(--shadow); margin-bottom: 14px; }
+.ci-phase-title { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+.ci-phase-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.ci-gratitude-row { display: flex; flex-direction: column; gap: 10px; }
+.ci-gratitude-input { width: 100%; font-size: 0.85rem; font-family: inherit; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; resize: none; outline: none; transition: border 0.15s; }
+.ci-gratitude-input:focus { border-color: var(--david); }
+.ci-cpe-box { background: #FFFBEB; border: 1px solid #FCD34D; border-radius: 8px; padding: 12px 14px; font-size: 0.8rem; line-height: 1.6; color: #78350F; }
+.ci-changed { background: #FFFBEB !important; }
+.ci-section-header { font-size: 0.92rem; font-weight: 800; margin: 20px 0 10px; display: flex; align-items: center; gap: 8px; }
+.ci-section-header::after { content: ''; flex: 1; height: 2px; background: var(--border); border-radius: 2px; }
+.ci-unicorn-row { display: flex; gap: 24px; margin-top: 10px; }
+.ci-unicorn-person { flex: 1; }
+.ci-unicorn-label { font-size: 0.8rem; font-weight: 700; margin-bottom: 6px; }
+.ci-yn-btns { display: flex; gap: 6px; }
+.ci-yn { padding: 5px 14px; border-radius: 6px; border: 1px solid var(--border); background: white; cursor: pointer; font-size: 0.78rem; font-weight: 600; transition: all 0.13s; }
+.ci-yn.yes { background: #DCFCE7; border-color: #86EFAC; color: #166534; }
+.ci-yn.no  { background: #FEE2E2; border-color: #FCA5A5; color: #991B1B; }
+
+/* ── EMPTY STATE ── */
+.empty { text-align: center; padding: 48px; color: var(--muted); font-size: 0.9rem; }
+
+/* ── SCROLL STYLES ── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 600px) {
+  .grid { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); }
+  .dash-grid { grid-template-columns: repeat(2, 1fr); }
+  .filter-bar { gap: 6px; }
+  .grid-wrap, .dashboard, .checkin-wrap { padding: 14px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Fair Play <span>— Dani & David</span></h1>
+  <nav class="nav">
+    <button class="nav-btn active" onclick="setView('cards')">Cards</button>
+    <button class="nav-btn" onclick="setView('dashboard')">Dashboard</button>
+    <button class="nav-btn" onclick="setView('checkin')">Check-In</button>
+  </nav>
+</header>
+
+<!-- ── CARDS VIEW ── -->
+<div id="view-cards">
+  <div class="balance-bar-wrap">
+    <span class="balance-label dani" id="bal-dani-label">Dani</span>
+    <div class="balance-track"><div class="balance-fill" id="bal-fill"></div><div class="balance-fill-david" id="bal-fill-david"></div></div>
+    <span class="balance-label david" id="bal-david-label">David</span>
+    <span class="balance-counts" id="bal-counts"></span>
+  </div>
+  <div class="filter-bar">
+    <input type="text" id="search-input" placeholder="Search cards…" oninput="renderCards()" onclick="openSpotlight()">
+    <div class="filter-sep"></div>
+    <div class="chip" id="chip-dani" onclick="toggleFilter('dani')">Dani</div>
+    <div class="chip" id="chip-david" onclick="toggleFilter('david')">David</div>
+    <div class="chip" id="chip-nobody" onclick="toggleFilter('nobody')">Unassigned</div>
+    <div class="filter-sep"></div>
+    <div class="chip" id="chip-daily" onclick="toggleFilter('daily')" style="display:flex;align-items:center;gap:5px;"><svg style="width:14px;height:14px;flex-shrink:0" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9v6a3 3 0 01-3 3H7a3 3 0 01-3-3V7z"/><path d="M13 9h1.5a1.5 1.5 0 010 3H13"/><path d="M7 5c0-1 .5-2 1.5-2s1.5 1 2.5 1 1.5-1 1.5-1"/></svg> Daily Grind</div>
+    <div class="chip" id="chip-flagged" onclick="toggleFilter('flagged')" style="display:flex;align-items:center;gap:5px;"><svg style="width:13px;height:13px;flex-shrink:0;color:#EF4444" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="2" x2="5" y2="18"/><polyline points="5,3 15,3 15,10 5,10"/></svg> Flagged</div>
+    <div class="chip" id="chip-hidden" onclick="toggleFilter('hidden')" style="display:none">◌ Hidden</div>
+    <div class="filter-sep"></div>
+    <div class="chip" onclick="resetAllCards()" style="color:#991B1B;border-color:#FECACA">↺ Reset All</div>
+  </div>
+  <div class="grid-wrap" id="card-grid"></div>
+</div>
+
+<!-- ── DASHBOARD VIEW ── -->
+<div id="view-dashboard" style="display:none">
+  <div class="dashboard" id="dashboard-inner"></div>
+</div>
+
+<!-- ── CHECK-IN VIEW ── -->
+<div id="view-checkin" style="display:none">
+  <div class="checkin-wrap" id="checkin-wrap-inner"></div>
+</div>
+
+<!-- ── SPOTLIGHT SEARCH ── -->
+<div class="spotlight-overlay" id="spotlight" onclick="closeSpotlight(event)">
+  <div class="spotlight-box">
+    <input class="spotlight-input" id="spotlight-input" placeholder="Search cards…" oninput="spotlightSearch()" onkeydown="spotlightKey(event)" autocomplete="off">
+    <div class="spotlight-results" id="spotlight-results"></div>
+    <div class="spotlight-hint"><span>↑↓ navigate</span><span>↵ open card</span><span>Esc close</span></div>
+  </div>
+</div>
+
+<!-- ── CARD MODAL ── -->
+<div class="overlay" id="modal-overlay" onclick="handleOverlayClick(event)">
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <div class="modal-header-row">
+        <div>
+          <div class="modal-title" id="modal-title"></div>
+          <div class="modal-tags" id="modal-tags"></div>
+        </div>
+        <button class="modal-close" onclick="closeModal()">×</button>
+      </div>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// DATA — ALL 100 FAIR PLAY CARDS
+// ═══════════════════════════════════════════════════════
+const CARDS_DEF = [
+  // ── HOME (22) ──────────────────────────────────────────
+  {id:1,  name:"childcare helpers (kids)",                    cat:"Home",          daily:true,  mcp:"Source, vet, schedule, and manage all childcare helpers: babysitters, after-school care, regular helpers. Know who is available, have backups, and handle all communication, scheduling, and payment."},
+  {id:2,  name:"cleaning",                                    cat:"Home",          daily:false, mcp:"Deep cleaning beyond daily tidying: scrubbing bathrooms, mopping, cleaning appliances inside and out, washing windows, dusting blinds and baseboards. Includes managing a cleaning service — scheduling, paying, and quality-checking."},
+  {id:3,  name:"dishes",                                      cat:"Home",          daily:true,  mcp:"Clean all dishes after every meal, run or unload the dishwasher, and put everything away. Wipe down counters and stovetop. Kitchen is clean before bed — not just 'soaking.'"},
+  {id:4,  name:"dry cleaning",                                cat:"Home",          daily:false, mcp:"Drop off and pick up dry cleaning and tailoring for the household. Know what items need dry cleaning, track them, and return items promptly. Handle any issues with the cleaner."},
+  {id:5,  name:"garbage",                                     cat:"Home",          daily:true,  mcp:"Empty all household trash cans when full, replace bags, sort recycling correctly, and bring bins to the curb on pickup days. Know the schedule, bring bins back in, manage compost if applicable."},
+  {id:6,  name:"groceries",                                   cat:"Home",          daily:true,  mcp:"Maintain and shop from a running grocery list. Know what staples are needed, check inventory before shopping, handle substitutions intelligently, and stay within budget. The household never runs out of essentials."},
+  {id:7,  name:"home furnishings",                            cat:"Home",          daily:false, mcp:"Research, select, purchase, and arrange all home furnishings. Know the household aesthetic, measure spaces, coordinate deliveries, assemble or arrange items. Includes replacing worn items and managing returns."},
+  {id:8,  name:"home goods & supplies",                       cat:"Home",          daily:true,  mcp:"Keep all household supplies stocked: cleaning products, paper goods, toiletries, batteries, light bulbs, filters. Notice when items run low and reorder before they run out. Know where everything is stored."},
+  {id:9,  name:"home maintenance",                            cat:"Home",          daily:true,  mcp:"Handle routine home maintenance: HVAC filters, smoke detector batteries, clogged drains, squeaky doors, leaky faucets. Keep a running list, address minor issues promptly, and schedule contractors for larger jobs."},
+  {id:10, name:"home purchase/rental, mortgage & insurance",  cat:"Home",          daily:false, mcp:"Manage all home ownership or rental logistics: mortgage payments, refinancing decisions, homeowner's/renter's insurance, property taxes, HOA fees. Know all account numbers, due dates, and coverage details."},
+  {id:11, name:"hosting",                                     cat:"Home",          daily:false, mcp:"Plan and execute hosting for guests: prepare the space, handle food and beverages, manage invitations and RSVPs. Includes everything from setup to cleanup. Guests have a great experience and the home returns to order."},
+  {id:12, name:"laundry",                                     cat:"Home",          daily:true,  mcp:"Wash, dry, fold, and put away all household laundry. Know what's in rotation, handle delicates correctly, ensure everyone has clean clothes available. Includes towels, bedding on rotation, and kids' uniforms or sports gear."},
+  {id:13,  name:"lawn",                                        cat:"Home",          daily:false, mcp:"Maintain all outdoor lawn areas: mowing, edging, weeding, fertilizing, and seasonal care. Includes managing a lawn service if used — scheduling, payment, and quality check. The lawn looks cared-for."},
+  {id:101, name:"garden & plants",                             cat:"Home",          daily:false, mcp:"Maintain all indoor and outdoor plants and garden beds: watering, fertilizing, pruning, repotting, pest control, and seasonal planting. Know each plant's needs. Includes planning and planting new garden beds."},
+  {id:14, name:"mail",                                        cat:"Home",          daily:true,  mcp:"Collect, sort, and process all household mail daily. Open and act on time-sensitive items, file what needs keeping, recycle junk mail. Manage package deliveries, USPS hold during travel, and address changes."},
+  {id:15, name:"meals (weekday breakfast)",                   cat:"Home",          daily:true,  mcp:"Ensure everyone has a nutritious breakfast on weekday mornings. Know each family member's preferences and dietary needs. Breakfast is ready or easily accessible before the morning rush. Keep appropriate foods stocked."},
+  {id:16, name:"meals (kids; school lunch)",                  cat:"Home",          daily:true,  mcp:"Prepare or arrange weekday school lunches: pack nutritious lunch bags or manage school lunch accounts. Know the school's requirements and kids' preferences. Bags packed before morning chaos. Supplies always stocked."},
+  {id:17, name:"meals (weekday dinner)",                      cat:"Home",          daily:true,  mcp:"Plan, prepare, and serve dinner on weeknights. Know the plan before 4pm each day. Dinner is on the table at a consistent time, meets nutritional needs, and accommodates preferences and restrictions."},
+  {id:18, name:"meals (weekend)",                             cat:"Home",          daily:true,  mcp:"Handle all weekend meals — breakfast, lunch, and dinner. Plan what to make, ensure ingredients are on hand, and prepare meals. May include dining out — choosing where, making reservations, and managing the experience."},
+  {id:19, name:"memories & photos",                          cat:"Home",          daily:false, mcp:"Capture and preserve family memories: take photos at important moments, organize digital photos, back them up regularly, create albums or photobooks, and print favorites for display. Know where all family photos are stored."},
+  {id:20, name:"money manager",                               cat:"Home",          daily:false, mcp:"Manage household finances holistically: create and maintain a budget, track spending, handle investments and retirement accounts, and facilitate money conversations with your partner. Both partners understand the financial picture."},
+  {id:21, name:"storage, garage & seasonal items",            cat:"Home",          daily:false, mcp:"Organize and maintain all storage: garage, attic, basement, closets, and seasonal storage. Rotate seasonal items (clothing, holiday decorations, sports gear). Cull unneeded items and donate or dispose of them."},
+  {id:22, name:"tidying up",                                  cat:"Home",          daily:true,  mcp:"Keep shared living areas tidy and clutter-free daily. Put items back where they belong, clear surfaces, and do a nightly sweep of common areas so the house is reset for the next day."},
+  {id:102, name:"organizing & donations",                     cat:"Home",          daily:false, mcp:"Periodically organize household spaces: drawers, closets, pantry, kids' rooms. Cull unneeded items, coordinate donation runs, and maintain systems so things have a place and are easy to find."},
+  // OUT
+  {id:23,  name:"auto",                                       cat:"Out",         daily:false, mcp:"Know the status and maintenance schedule for all household vehicles. Handle registrations, insurance, inspections, oil changes, and repairs. Know when service is due. Serve as the point person with all mechanics."},
+  {id:24,  name:"birthday celebrations (other kids)",         cat:"Out",         daily:false, mcp:"Own all birthday party logistics for your kids' friends: RSVP promptly, buy and wrap an age-appropriate gift, arrange transportation, and ensure kids arrive on time and are picked up."},
+  {id:25,  name:"calendar keeper",                            cat:"Out",         daily:true,  mcp:"Maintain the family master calendar: enter all events, appointments, activities, and deadlines. Share proactively with your partner. Review the coming week together each Sunday. Nothing gets scheduled without checking the calendar."},
+  {id:26,  name:"cash & bills",                               cat:"Out",         daily:true,  mcp:"Manage all household bill payments: utilities, mortgage/rent, insurance, subscriptions, credit cards. Know all due dates, set up autopay where appropriate, monitor for errors, maintain adequate balance. No late payments."},
+  {id:27,  name:"charity/community service/good deeds",       cat:"Out",         daily:false, mcp:"Research and coordinate household charitable giving and volunteer activities. Decide on causes, set a giving budget, handle donations and in-kind contributions. Track donations for tax purposes. Includes school and community service."},
+  {id:28,  name:"civic engagement & cultural enrichment",     cat:"Out",         daily:false, mcp:"Maintain family civic engagement: vote in all elections, research candidates and ballot measures. Expose the family to cultural events, museums, and educational outings that broaden perspectives and connection to community."},
+  {id:29,  name:"electronics & IT",                           cat:"Out",         daily:false, mcp:"Maintain all household technology: WiFi/router, devices, smart home systems, streaming accounts, parental controls. Troubleshoot issues, know all passwords, update software, and know when to call for professional help."},
+  {id:30,  name:"extracurricular (kids; non-sports)",         cat:"Out",         daily:false, mcp:"Research, register for, and manage kids' non-sports activities: music, arts, drama, coding, etc. Handle registration, fees, equipment, transportation, and communication with instructors. Know the schedule."},
+  {id:31,  name:"extracurricular (kids; sports)",             cat:"Out",         daily:true,  mcp:"Research, register for, and manage kids' sports activities: practices, games, tournaments. Handle registration, fees, equipment, uniforms, and transportation. Know the full schedule and communicate with coaches."},
+  {id:32,  name:"first aid safety & emergency",               cat:"Out",         daily:false, mcp:"Maintain family emergency readiness: first aid kit stocked and current, family emergency plan documented and known by all, important contacts accessible, medications and supplies in place. Review annually."},
+  {id:33,  name:"packing & unpacking (kids; local)",          cat:"Out",         daily:true,  mcp:"Manage kids' daily bag packing: school bags, sports gear, activity supplies. Know what's needed each day. Bags are packed and ready before the morning rush. Unpack and sort at end of each day."},
+  {id:34,  name:"packing & unpacking (travel)",               cat:"Out",         daily:false, mcp:"Handle all packing and unpacking for family travel. Know what everyone needs for the destination, climate, and trip length. Bags are packed ahead of departure. Unpack, launder, and restore on return."},
+  {id:35,  name:"points miles & coupons",                     cat:"Out",         daily:false, mcp:"Maximize household travel rewards and savings: manage airline miles, hotel points, credit card rewards. Know expiration dates, redeem strategically. Apply relevant coupons or promo codes for household purchases."},
+  {id:36,  name:"returns & store credits",                    cat:"Out",         daily:false, mcp:"Handle all household product returns and exchanges. Know return windows, keep receipts, process returns promptly. Manage store credits and gift cards. No return window lapses due to inaction."},
+  {id:37,  name:"school breaks (kids; non-summer)",           cat:"Out",         daily:false, mcp:"Plan coverage for all non-summer school breaks: winter break, spring break, teacher workdays, long weekends. Arrange childcare or activities, coordinate with work schedules. Done at least 4 weeks in advance."},
+  {id:38,  name:"school breaks (kids; summer)",               cat:"Out",         daily:false, mcp:"Plan and coordinate the full summer: research and register for camps (often 6+ months ahead), arrange week-by-week coverage, coordinate family vacation, manage activities. Planning complete before school ends each spring."},
+  {id:39,  name:"school forms (kids)",                        cat:"Out",         daily:false, mcp:"Handle all school administrative paperwork: complete enrollment and health forms, sign and return permission slips by deadline, submit immunization records, update emergency contacts. Nothing missed or late."},
+  {id:40,  name:"social plans (couples)",                     cat:"Out",         daily:false, mcp:"Maintain your couple friendships and adult social life: plan gatherings with other couples, respond to invitations, coordinate scheduling with friends, and nurture couple friendships. Balance social commitments with family needs."},
+  {id:41,  name:"transportation (kids)",                      cat:"Out",         daily:true,  mcp:"Manage all kids' daily transportation: school drop-off/pickup, activity transport, carpool coordination. Know the full schedule, confirm rides, maintain reliable backup plans. No child is ever stranded or forgotten."},
+  {id:42,  name:"travel",                                     cat:"Out",         daily:false, mcp:"Research, plan, and book all family travel: flights, hotels, activities, local transportation. Handle all confirmations, create itineraries, manage passports and travel documents. Serve as the family's primary travel agent."},
+  {id:43,  name:"tutoring & coaching (kids)",                 cat:"Out",         daily:false, mcp:"Identify when kids need academic or skill support, research and hire tutors or coaches, manage the relationship and schedule. Communicate about progress and discontinue when goals are met."},
+  {id:44,  name:"weekend plans",                              cat:"Out",         daily:false, mcp:"Own weekend planning: propose activities for both days, coordinate with family preferences and energy, make reservations where needed. The family has a loose weekend plan by Friday afternoon. Balance rest and activity."},
+
+  // CAREGIVING
+  {id:45,  name:"bathing & grooming (kids)",                  cat:"Caregiving",  daily:true,  mcp:"Ensure kids bathe or shower per their schedule. Manage hair washing, nail trimming, and skin care. Know each child's routine and frequency. Supplies always stocked. Kids are clean and well-groomed."},
+  {id:46,  name:"bedtime routine (kids; bath & teeth)",       cat:"Caregiving",  daily:true,  mcp:"Own the full bedtime sequence: bath, pajamas, teeth brushing, story or reading, lights out at the right time. Know each child's bedtime. Routine is calm, consistent, and predictable."},
+  {id:47,  name:"birth control",                              cat:"Caregiving",  daily:false, mcp:"Own the household's chosen birth control method: know the method, ensure it's consistently used, manage prescriptions or supplies, and proactively initiate conversations about any changes to the family plan."},
+  {id:48,  name:"clothes & accessories (kids)",               cat:"Caregiving",  daily:false, mcp:"Manage kids' wardrobes: notice when clothes are outgrown, shop for seasonal needs and growth spurts, manage hand-me-downs and donations. Know each child's current size. Kids always have appropriate, fitting clothes."},
+  {id:49,  name:"dental appointments (kids)",                 cat:"Caregiving",  daily:false, mcp:"Schedule and attend biannual dental cleanings and any follow-up care for all kids. Know each child's dental health status. Manage orthodontic care if applicable."},
+  {id:50,  name:"diapering & potty training (kids)",          cat:"Caregiving",  daily:true,  mcp:"Handle all diapering needs: diaper changes on schedule, keep supplies stocked, manage diaper bag for outings. If potty training: know the current method, apply it consistently, track progress, and communicate with all caregivers."},
+  {id:51,  name:"estate planning & life insurance",           cat:"Caregiving",  daily:false, mcp:"Maintain current estate planning: wills, healthcare proxies, power of attorney, beneficiary designations, life insurance. Review after major life events. Both partners know where documents are stored and what they say."},
+  {id:52,  name:"friendships & social media (kids)",          cat:"Caregiving",  daily:true,  mcp:"Support kids' friendships and manage their social media: know their friend group, facilitate age-appropriate connections, set and enforce technology rules, monitor for problems, and navigate social challenges."},
+  {id:53,  name:"grooming & wardrobe (Dani)",                 cat:"Caregiving",  daily:false, mcp:"Manage Dani's personal wardrobe and grooming needs: shop for seasonal needs, maintain clothing for all roles, schedule personal care appointments (hair, etc.), and maintain a wardrobe that supports Dani's full life."},
+  {id:54,  name:"grooming & wardrobe (David)",                cat:"Caregiving",  daily:false, mcp:"Manage David's personal wardrobe and grooming needs: shop for seasonal needs, maintain clothing for all roles, schedule personal care appointments (hair, etc.), and maintain a wardrobe that supports David's full life."},
+  {id:55,  name:"health insurance",                           cat:"Caregiving",  daily:false, mcp:"Own household health insurance: understand all plan details, manage open enrollment, submit and track claims, appeal denials, and be the family expert on coverage. Know all in-network providers for every family member."},
+  {id:56,  name:"homework projects & school supplies (kids)", cat:"Caregiving",  daily:true,  mcp:"Sit with kids during homework, provide support, check completed work, and handle project help from start to finish. Keep school supplies stocked. Know what's due, upcoming tests, and long-term project timelines."},
+  {id:57,  name:"medical & healthy living (kids)",            cat:"Caregiving",  daily:true,  mcp:"Manage all kids' healthcare: schedule and attend pediatric appointments, track vaccinations, manage prescriptions, handle sick-day decisions. Know each child's medical history, current concerns, and doctor relationships."},
+  {id:58,  name:"morning routine (kids; incl. grooming)",     cat:"Caregiving",  daily:true,  mcp:"Get kids up, groomed (hair, face, dressed), fed, and ready for school on time every morning. Know start times, transportation needs, and daily requirements. Kids leave on time, properly put-together, fed, and with everything they need."},
+  {id:59,  name:"parents & in-laws",                          cat:"Caregiving",  daily:false, mcp:"Manage relationships and obligations with both sets of parents: regular calls, coordinating visits, holiday logistics, and navigating family dynamics. Keep partner informed of significant developments from both sides."},
+  {id:60,  name:"pets",                                       cat:"Caregiving",  daily:true,  mcp:"Handle all pet needs: daily feeding, fresh water, walks, waste cleanup, and affection. Know each pet's schedule and needs. Also manage vet appointments, grooming, boarding arrangements, medications, and training."},
+  {id:61,  name:"school service (kids)",                      cat:"Caregiving",  daily:false, mcp:"Fulfill school community commitments: PTA/PTO participation, classroom volunteering, chaperoning field trips, teacher appreciation, and school fundraising. Represent the family consistently and reliably at school."},
+  {id:62,  name:"school transitions (kids)",                  cat:"Caregiving",  daily:false, mcp:"Manage all school transitions: research and tour new schools, handle enrollment logistics, prepare kids emotionally and practically. Includes elementary to middle, middle to high school, or any school change."},
+  {id:63,  name:"self-care (Dani)",                           cat:"Caregiving",  daily:false, unicorn:true, mcp:"Protected time specifically for Dani's self-care: rest, personal health practices, and activities that restore energy and wellbeing. This time is non-negotiable. Both partners protect it without guilt."},
+  {id:64,  name:"self-care (David)",                          cat:"Caregiving",  daily:false, unicorn:true, mcp:"Protected time specifically for David's self-care: rest, personal health practices, and activities that restore energy and wellbeing. This time is non-negotiable. Both partners protect it without guilt."},
+  {id:65,  name:"special needs & mental health (kids)",       cat:"Caregiving",  daily:true,  mcp:"Support kids' mental and developmental health: manage therapy or specialist appointments, implement recommended strategies consistently across all caregivers, communicate with school, and advocate for each child's needs."},
+  {id:66,  name:"teacher communication (kids)",               cat:"Caregiving",  daily:false, mcp:"Maintain active relationships with all teachers: respond to communications within 24 hours, proactively reach out when concerns arise, attend conferences, and stay informed about classroom expectations and each child's progress."},
+
+  // MAGIC
+  {id:67,  name:"adult friendships (Dani)",                   cat:"Magic",       daily:false, unicorn:true, mcp:"Dani's individual adult friendships are protected and actively nurtured. This card means Dani proactively maintains her own friendship network — reaching out, making plans, following through. Not couple friendships. Dani's own."},
+  {id:68,  name:"adult friendships (David)",                  cat:"Magic",       daily:false, unicorn:true, mcp:"David's individual adult friendships are protected and actively nurtured. This card means David proactively maintains his own friendship network — reaching out, making plans, following through. Not couple friendships. David's own."},
+  {id:69,  name:"birthday celebrations (your kids)",          cat:"Magic",       daily:false, mcp:"Own all aspects of your kids' birthday celebrations: choose theme, invite guests, plan venue or home party, arrange cake, decorations, and activities. Birthdays are memorable, well-organized, and feel special."},
+  {id:70,  name:"discipline & screen time (kids)",            cat:"Magic",       daily:true,  mcp:"Enforce discipline consistently and manage screen time limits. Know the household rules and apply them across all situations and caregivers. Handle discipline situations: immediate response and follow-through. Consistency is the standard."},
+  {id:71,  name:"extended family",                            cat:"Magic",       daily:false, mcp:"Maintain relationships with extended family beyond parents: siblings, cousins, aunts, uncles. Coordinate holiday gatherings, manage family communication, navigate family dynamics and obligations for both sides of the family."},
+  {id:72,  name:"fun & playing (kids)",                       cat:"Magic",       daily:false, mcp:"Actively play with kids: get on the floor, engage in their games, introduce new activities, and be fully present. Know what each child enjoys and do it with them. This is intentional connection through play."},
+  {id:73,  name:"gestures of love (kids)",                    cat:"Magic",       daily:false, mcp:"Initiate loving gestures for the kids: surprise notes in lunchboxes, special one-on-one time, small unexpected treats, acknowledging their efforts. Create moments that communicate love in ways each child uniquely receives it."},
+  {id:74,  name:"gifts (family)",                             cat:"Magic",       daily:false, mcp:"Manage gifts for family members: know all important dates, maintain a gift list, research thoughtful options, purchase and wrap within budget, deliver or ship on time. No family member's occasion is forgotten."},
+  {id:75,  name:"gifts (VIPs)",                               cat:"Magic",       daily:false, mcp:"Manage gifts for close friends, colleagues, and VIPs: know important occasions, research appropriate and thoughtful gifts, purchase within budget, and ensure timely delivery. Maintain a running list of VIP recipients."},
+  {id:76,  name:"hard questions (kids)",                      cat:"Magic",       daily:false, mcp:"Engage kids' difficult questions honestly and age-appropriately: death, sex, money, race, world events, family matters. Don't deflect. Research if needed and return with answers. Create safety for every hard conversation."},
+  {id:77,  name:"holiday cards",                              cat:"Magic",       daily:false, mcp:"Manage holiday card sending: maintain an updated address list, select and order cards, write personal notes, and mail by the appropriate date. Includes coordinating the annual family photo if used."},
+  {id:78,  name:"holidays",                                   cat:"Magic",       daily:false, mcp:"Own holiday planning and execution: coordinate family traditions, manage holiday-specific logistics, decorate and un-decorate, and create the holiday experience the family expects. Know what matters most to each family member."},
+  {id:79,  name:"informal education (kids)",                  cat:"Magic",       daily:false, mcp:"Intentionally enrich kids' learning outside school: museums, educational outings, conversations about current events, life skills. Know each child's curiosity areas and create experiences that expand their world."},
+  {id:80,  name:"magical beings (kids)",                      cat:"Magic",       daily:false, mcp:"Maintain the magic of childhood: Santa, Tooth Fairy, Easter Bunny, and other age-appropriate traditions. Know the current state of belief for each child. Execute the magic reliably and manage the transition with care."},
+  {id:81,  name:"marriage & romance",                         cat:"Magic",       daily:false, mcp:"Intentionally nurture the romantic partnership: plan date nights, create surprise gestures, celebrate anniversaries, and make regular one-on-one time. The marriage is actively tended — not assumed to maintain itself."},
+  {id:82,  name:"middle-of-the-night comfort (kids)",         cat:"Magic",       daily:true,  mcp:"Respond to kids during the night: nightmares, illness, anxiety, or general needs. Know each child's patterns. This card means one person owns the night shift — get up without resentment, comfort, and handle whatever arises."},
+  {id:83,  name:"partner coach",                              cat:"Magic",       daily:false, mcp:"Actively support your partner's goals, dreams, and growth: listen without judgment, offer encouragement, help problem-solve when asked, and celebrate wins. Be your partner's most committed advocate and cheerleader."},
+  {id:84,  name:"showing up & participating (kids)",          cat:"Magic",       daily:false, mcp:"Attend kids' events, games, performances, and activities as a present and engaged parent. Know the schedule, arrange your own calendar to be there, and demonstrate through your presence that kids' lives are a priority."},
+  {id:85,  name:"spirituality",                               cat:"Magic",       daily:false, mcp:"Maintain the family's spiritual or religious practice: know the community's schedule, coordinate attendance, manage religious education for kids, fulfill community obligations, and tend to the family's faith life intentionally."},
+  {id:86,  name:"thank-you notes",                            cat:"Magic",       daily:false, mcp:"Send timely thank-you notes for gifts, hospitality, meals, and kindnesses. Know what requires acknowledgment. Write thoughtful messages or help kids write theirs. Send within 2 weeks. No genuine kindness goes unacknowledged."},
+  {id:87,  name:"values & good deeds (kids)",                 cat:"Magic",       daily:false, mcp:"Intentionally teach kids your family's values through conversation and example. Create opportunities for kids to help others, practice generosity, and develop character. Talk openly about what your family believes and stands for."},
+  {id:88,  name:"watching (kids)",                            cat:"Magic",       daily:true,  mcp:"Keep active awareness and eyes on kids during waking hours: know where they are, monitor for safety, intervene appropriately, and be emotionally present even during parallel activity. Active supervision, not passive proximity."},
+
+  // WILD
+  {id:89,  name:"aging/ailing parent",                        cat:"Wild",        daily:false, mcp:"When a parent needs significant care, handle the additional responsibilities: research care options, coordinate medical decisions, provide emotional support, manage family dynamics, and balance caregiving with your own family's needs."},
+  {id:90,  name:"death",                                      cat:"Wild",        daily:false, mcp:"Handle grief and logistics when a family member or close friend dies: funeral arrangements, estate matters, grief support for kids, managing your own grief, and maintaining household function through a devastating time."},
+  {id:91,  name:"first year of infant's life",                cat:"Wild",        daily:false, mcp:"Navigate the demands of a baby's first year: feeding (breast or bottle), sleep schedules, developmental milestones, pediatric appointments, postpartum recovery support, and maintaining the relationship through major upheaval."},
+  {id:92,  name:"glitch in the matrix/daily disruption",      cat:"Wild",        daily:false, mcp:"Handle daily unexpected disruptions: the car won't start, a pipe leaks, school closes unexpectedly, a caregiver cancels. One person is the designated problem-solver and crisis manager when things go sideways."},
+  {id:93,  name:"home renovation",                            cat:"Wild",        daily:false, mcp:"Manage a home renovation project start to finish: research contractors, get multiple bids, manage the project timeline, make design decisions, handle payments, and confirm quality. Project is completed within budget and on schedule."},
+  {id:94,  name:"job loss & money problems",                  cat:"Wild",        daily:false, mcp:"Navigate financial crisis: manage the emotional and practical aspects of job loss or financial stress, create an emergency budget, make hard decisions together, seek resources, and maintain household stability through uncertainty."},
+  {id:95,  name:"moving",                                     cat:"Wild",        daily:false, mcp:"Manage a household move: research neighborhoods and homes, work with real estate agents or landlords, coordinate movers, manage packing and unpacking, handle address changes, and help the whole family settle in."},
+  {id:96,  name:"new job",                                    cat:"Wild",        daily:false, mcp:"Manage the transition when a partner starts a new job: handle logistics of the new role, renegotiate household responsibilities given new demands, provide emotional support during adjustment, and update the family routine."},
+  {id:97,  name:"serious illness",                            cat:"Wild",        daily:false, mcp:"Manage when a family member faces serious illness: research and attend medical appointments, navigate insurance, coordinate care, provide emotional support, manage the household through a difficult time, and communicate with loved ones."},
+  {id:98,  name:"welcoming a child into the home",            cat:"Wild",        daily:false, mcp:"Manage the addition of a new child (birth, adoption, foster care): prepare the home, manage sibling integration, handle legal and administrative requirements, and support every family member through the transition."},
+
+  // UNICORN SPACE
+  {id:99,  name:"Unicorn Space (Dani)",                       cat:"Unicorn Space", daily:false, unicorn:true, mcp:"Protected time and space for Dani's personal interests, passions, and growth outside of work and family. Dani has dedicated time each week that is hers alone — to pursue what makes her come alive as an individual. Non-negotiable."},
+  {id:100, name:"Unicorn Space (David)",                      cat:"Unicorn Space", daily:false, unicorn:true, mcp:"Protected time and space for David's personal interests, passions, and growth outside of work and family. David has dedicated time each week that is his alone — to pursue what makes him come alive as an individual. Non-negotiable."},
+];
+
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+let state = { cards: {}, checkins: [] };
+let currentView = 'cards';
+let filters = { owners: new Set(), daily: false, flagged: false, hidden: false };
+let openCardId = null;
+let mcpEditMode = false;
+
+// ── Firebase ────────────────────────────────────────────
+const firebaseConfig = {
+  apiKey: "AIzaSyD9W-d--HjQ92EriSI0pryULYJ8mLQfmf0",
+  authDomain: "fair-play-b1b6c.firebaseapp.com",
+  databaseURL: "https://fair-play-b1b6c-default-rtdb.firebaseio.com",
+  projectId: "fair-play-b1b6c",
+  storageBucket: "fair-play-b1b6c.firebasestorage.app",
+  messagingSenderId: "53539187831",
+  appId: "1:53539187831:web:3a79ec94c588036f62aa72"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const stateRef = db.ref('fairplay');
+let fbReady = false;
+let pendingSave = false;
+
+function freshState() {
+  const cards = {};
+  CARDS_DEF.forEach(c => {
+    cards[c.id] = { owner: 'nobody', effort: 'none', customMcp: '', notes: '', flagged: false, paused: false, history: [] };
+  });
+  return { cards, checkins: [] };
+}
+
+function saveState() {
+  pendingSave = true;
+  stateRef.set(JSON.stringify(state));
+}
+
+stateRef.on('value', snapshot => {
+  const raw = snapshot.val();
+  if (!fbReady) {
+    fbReady = true;
+    if (raw) {
+      try { state = JSON.parse(raw); } catch(e) { state = freshState(); }
+    } else {
+      // First ever load — migrate from localStorage if data exists
+      try {
+        const local = localStorage.getItem('fairplay_v2');
+        state = local ? JSON.parse(local) : freshState();
+      } catch(e) { state = freshState(); }
+      stateRef.set(JSON.stringify(state));
+    }
+    if (!state.checkins) state.checkins = [];
+    initApp();
+    return;
+  }
+  if (pendingSave) { pendingSave = false; return; }
+  // Remote update from David's device
+  if (raw) {
+    try {
+      const data = JSON.parse(raw);
+      if (!data.checkins) data.checkins = [];
+      state = data;
+      renderCards();
+      updateBalanceBar();
+      updateFilterChips();
+      if (currentView === 'dashboard') renderDashboard();
+    } catch(e) {}
+  }
+});
+
+function cardState(id) {
+  if (!state.cards[id]) {
+    state.cards[id] = { owner: 'nobody', effort: 'none', customMcp: '', notes: '', flagged: false, paused: false, history: [] };
+  }
+  return state.cards[id];
+}
+function cardDef(id)   { return CARDS_DEF.find(c => c.id === id); }
+
+// ═══════════════════════════════════════════════════════
+// VIEWS
+// ═══════════════════════════════════════════════════════
+function setView(v) {
+  currentView = v;
+  ['cards','dashboard','checkin'].forEach(name => {
+    document.getElementById('view-' + name).style.display = name === v ? '' : 'none';
+    document.querySelectorAll('.nav-btn').forEach((btn, i) => {
+      const names = ['cards','dashboard','checkin'];
+      btn.classList.toggle('active', names[i] === v);
+    });
+  });
+  if (v === 'dashboard') renderDashboard();
+  if (v === 'cards') renderCards();
+  if (v === 'checkin') { if (!ci) renderCheckinLanding(); }
+}
+
+// ═══════════════════════════════════════════════════════
+// CARDS VIEW
+// ═══════════════════════════════════════════════════════
+function toggleFilter(key) {
+  if (key === 'dani' || key === 'david' || key === 'nobody') {
+    if (filters.owners.has(key)) filters.owners.delete(key);
+    else filters.owners.add(key);
+  } else if (key === 'daily') {
+    filters.daily = !filters.daily;
+  } else if (key === 'flagged') {
+    filters.flagged = !filters.flagged;
+  } else if (key === 'hidden') {
+    filters.hidden = !filters.hidden;
+  }
+  updateFilterChips();
+  renderCards();
+}
+
+function updateFilterChips() {
+  const o = filters.owners;
+  document.getElementById('chip-dani').className = 'chip' + (o.has('dani') ? ' on-dani' : '');
+  document.getElementById('chip-david').className = 'chip' + (o.has('david') ? ' on-david' : '');
+  document.getElementById('chip-nobody').className = 'chip' + (o.has('nobody') ? ' on-nobody' : '');
+  document.getElementById('chip-daily').className = 'chip' + (filters.daily ? ' on' : '');
+  document.getElementById('chip-flagged').className = 'chip' + (filters.flagged ? ' on' : '');
+  const hiddenChip = document.getElementById('chip-hidden');
+  const hiddenCount = CARDS_DEF.filter(c => cardState(c.id).paused).length;
+  hiddenChip.style.display = hiddenCount > 0 ? '' : 'none';
+  hiddenChip.textContent = `◌ Hidden (${hiddenCount})`;
+  hiddenChip.className = 'chip' + (filters.hidden ? ' on' : '');
+}
+
+function renderCards() {
+  const search = document.getElementById('search-input').value.toLowerCase();
+  const grid = document.getElementById('card-grid');
+
+  // Group by category (or single group when daily filter is on)
+  const cats = {};
+  CARDS_DEF.forEach(c => {
+    const st = cardState(c.id);
+    if (!filters.hidden && st.paused) return;          // hide hidden cards unless filter is on
+    if (filters.hidden && !st.paused) return;           // show ONLY hidden cards when filter is on
+    if (filters.owners.size > 0 && !filters.owners.has(st.owner)) return;
+    if (filters.daily && !c.daily) return;
+    if (filters.flagged && !st.flagged) return;
+    if (search && !c.name.toLowerCase().includes(search)) return;
+    const groupKey = filters.daily ? '__daily__' : c.cat;
+    if (!cats[groupKey]) cats[groupKey] = [];
+    cats[groupKey].push(c);
+  });
+
+  // Sort within each category: assigned cards first, unassigned last
+  Object.keys(cats).forEach(cat => {
+    cats[cat].sort((a, b) => {
+      const aOwned = cardState(a.id).owner !== 'nobody' ? 0 : 1;
+      const bOwned = cardState(b.id).owner !== 'nobody' ? 0 : 1;
+      return aOwned - bOwned;
+    });
+  });
+
+  updateBalanceBar();
+
+  if (Object.keys(cats).length === 0) {
+    grid.innerHTML = '<div class="empty">No cards match your filters.</div>';
+    return;
+  }
+
+  const coffeeSvg = `<svg style="width:16px;height:16px;flex-shrink:0;color:#92400E" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9v6a3 3 0 01-3 3H7a3 3 0 01-3-3V7z"/><path d="M13 9h1.5a1.5 1.5 0 010 3H13"/><path d="M7 5c0-1 .5-2 1.5-2s1.5 1 2.5 1 1.5-1 1.5-1"/></svg>`;
+  grid.innerHTML = Object.keys(cats).map(cat => `
+    <div class="category-section">
+      <div class="category-title">${cat === '__daily__' ? coffeeSvg + ' Daily Grind' : cat}<span class="cat-count">${cats[cat].length}</span></div>
+      <div class="grid">
+        ${cats[cat].map(c => renderCard(c)).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+function effortClass(e) {
+  if (!e || e === 'none') return '';
+  return e === 'low' ? 'effort-low' : e === 'high' ? 'effort-high' : 'effort-medium';
+}
+
+function renderCard(c) {
+  const st = cardState(c.id);
+  const ec = effortClass(st.effort);
+  return `
+    <div class="card owner-${st.owner}${st.paused ? " paused" : ""}" id="card-${c.id}">
+      <div class="card-body" onclick="openCard(${c.id})">
+        <div class="card-top">
+          <div class="card-name">${c.name}</div>
+          <div class="card-icons">
+            ${c.daily ? `<svg class="icon-coffee" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9v6a3 3 0 01-3 3H7a3 3 0 01-3-3V7z"/><path d="M13 9h1.5a1.5 1.5 0 010 3H13"/><path d="M7 5c0-1 .5-2 1.5-2s1.5 1 2.5 1 1.5-1 1.5-1"/></svg>` : ''}
+            ${c.unicorn ? '<span class="icon-unicorn">☺</span>' : ''}
+            ${st.flagged ? '<svg class="icon-flag" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="2" x2="5" y2="18"/><polyline points="5,3 15,3 15,10 5,10"/></svg>' : ''}
+          </div>
+        </div>
+        <div class="card-meta">
+          <span class="card-category-tag">${c.cat}</span>
+          ${ec ? `<span class="effort-dot ${ec}" title="Effort: ${st.effort}"></span>` : ''}
+        </div>
+      </div>
+      <div class="card-owner-row">
+        <button class="qbtn ${st.owner === 'dani'   ? 'active-dani'   : ''}" onclick="quickSetOwner(${c.id},'dani',event)">Dani</button>
+        <button class="qbtn ${st.owner === 'david'  ? 'active-david'  : ''}" onclick="quickSetOwner(${c.id},'david',event)">David</button>
+        <button class="qbtn ${st.owner === 'nobody' ? 'active-nobody' : ''}" onclick="quickSetOwner(${c.id},'nobody',event)">N/A</button>
+      </div>
+    </div>
+  `;
+}
+
+function quickSetOwner(id, owner, event) {
+  event.stopPropagation();
+  const st = cardState(id);
+  const newOwner = st.owner === owner ? 'nobody' : owner;
+  st.history.push({ owner: newOwner, date: new Date().toISOString(), note: 'Changed from card board' });
+  st.owner = newOwner;
+  saveState();
+
+  // Re-render just this card in place (fast — no full grid repaint)
+  const el = document.getElementById('card-' + id);
+  if (el) {
+    const c = cardDef(id);
+    el.outerHTML = renderCard(c);
+  }
+  updateBalanceBar();
+}
+
+// ═══════════════════════════════════════════════════════
+// MODAL
+// ═══════════════════════════════════════════════════════
+function openCard(id) {
+  openCardId = id;
+  mcpEditMode = false;
+  renderModal();
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  openCardId = null;
+  mcpEditMode = false;
+}
+
+function handleOverlayClick(e) {
+  if (e.target === document.getElementById('modal-overlay')) closeModal();
+}
+
+function renderModal() {
+  const c = cardDef(openCardId);
+  const st = cardState(openCardId);
+
+  document.getElementById('modal-title').textContent = c.name;
+
+  // Tags
+  const tags = [`<span class="tag">${c.cat}</span>`];
+  if (c.daily) tags.push('<span class="tag tag-daily">☕ Daily Grind</span>');
+  if (c.unicorn) tags.push('<span class="tag tag-daily">☺ Unicorn / Personal</span>');
+  document.getElementById('modal-tags').innerHTML = tags.join('');
+
+  // Body
+  const mcp = st.customMcp || c.mcp;
+  const ownerLabel = name => name === 'nobody' ? 'Unassigned' : name === 'dani' ? 'Dani' : 'David';
+
+  document.getElementById('modal-body').innerHTML = `
+    <!-- OWNER -->
+    <div>
+      <div class="section-label">Who holds this card?</div>
+      <div class="owner-row">
+        <button class="owner-btn ${st.owner === 'dani' ? 'active-dani' : ''}" onclick="setOwner('dani')">Dani</button>
+        <button class="owner-btn ${st.owner === 'david' ? 'active-david' : ''}" onclick="setOwner('david')">David</button>
+        <button class="owner-btn ${st.owner === 'nobody' ? 'active-nobody' : ''}" onclick="setOwner('nobody')">Unassigned</button>
+      </div>
+    </div>
+
+    <!-- EFFORT -->
+    <div>
+      <div class="section-label">Effort level</div>
+      <div class="effort-row">
+        <button class="effort-btn ${st.effort === 'low' ? 'active-low' : ''}" onclick="setEffort('low')">Low</button>
+        <button class="effort-btn ${st.effort === 'medium' ? 'active-medium' : ''}" onclick="setEffort('medium')">Medium</button>
+        <button class="effort-btn ${st.effort === 'high' ? 'active-high' : ''}" onclick="setEffort('high')">High</button>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- MCP -->
+    <div>
+      <div class="section-label" style="display:flex;justify-content:space-between;align-items:center">
+        <span>Minimum Credible Performance (MCP)</span>
+        <button class="btn btn-secondary" style="padding:4px 10px;font-size:0.72rem" onclick="toggleMcpEdit()">${mcpEditMode ? 'Cancel' : 'Edit'}</button>
+      </div>
+      ${mcpEditMode
+        ? `<textarea class="mcp-edit" id="mcp-textarea" rows="5">${st.customMcp || c.mcp}</textarea>
+           <div class="btn-row" style="margin-top:8px">
+             <button class="btn btn-primary" onclick="saveMcp()">Save MCP</button>
+             ${st.customMcp ? `<button class="btn btn-danger" onclick="resetMcp()">Reset to Default</button>` : ''}
+           </div>`
+        : `<div class="mcp-view">${mcp}</div>`
+      }
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- NOTES -->
+    <div>
+      <div class="section-label">Notes</div>
+      <textarea class="notes-edit" id="notes-textarea" placeholder="Add context, exceptions, or reminders…" onblur="saveNotes()">${st.notes}</textarea>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- ACTIONS -->
+    <div>
+      <div class="section-label">Actions</div>
+      <div class="btn-row" style="flex-wrap:wrap">
+        <button class="btn ${st.flagged ? 'btn-danger' : 'btn-secondary'}" onclick="toggleFlag()">
+          <svg style="width:13px;height:13px;vertical-align:middle;margin-right:4px" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="2" x2="5" y2="18"/><polyline points="5,3 15,3 15,10 5,10"/></svg>${st.flagged ? 'Remove Flag' : 'Flag for Renegotiation'}
+        </button>
+        <button class="btn btn-secondary" onclick="togglePause()">
+          ${st.paused ? '◎ Show Card' : '◌ Hide Card (not applicable)'}
+        </button>
+      </div>
+    </div>
+
+    <!-- HISTORY -->
+    <div>
+      <div class="section-label">Ownership History</div>
+      ${renderHistory(st.history)}
+    </div>
+  `;
+}
+
+function renderHistory(history) {
+  if (!history || history.length === 0) {
+    return '<div style="font-size:0.8rem;color:var(--muted)">No history yet.</div>';
+  }
+  const items = [...history].reverse().slice(0, 20);
+  return `<div class="history-list">${items.map(h => `
+    <div class="history-item">
+      <span class="history-dot hdot-${h.owner}"></span>
+      <span class="history-who">${h.owner === 'nobody' ? 'Unassigned' : h.owner === 'dani' ? 'Dani' : 'David'}</span>
+      ${h.note ? `<span class="history-note">— ${h.note}</span>` : ''}
+      <span class="history-date">${formatDate(h.date)}</span>
+    </div>
+  `).join('')}</div>`;
+}
+
+// ─── MODAL ACTIONS ───
+function setOwner(owner) {
+  const st = cardState(openCardId);
+  if (st.owner === owner) return;
+  st.history.push({ owner, date: new Date().toISOString(), note: '' });
+  st.owner = owner;
+  saveState();
+  renderModal();
+  renderCards();
+}
+
+function setEffort(effort) {
+  const st = cardState(openCardId);
+  st.effort = st.effort === effort ? 'none' : effort;
+  saveState();
+  renderModal();
+  renderCards();
+}
+
+function toggleMcpEdit() {
+  mcpEditMode = !mcpEditMode;
+  renderModal();
+}
+
+function saveMcp() {
+  const val = document.getElementById('mcp-textarea').value.trim();
+  cardState(openCardId).customMcp = val;
+  mcpEditMode = false;
+  saveState();
+  renderModal();
+}
+
+function resetMcp() {
+  cardState(openCardId).customMcp = '';
+  mcpEditMode = false;
+  saveState();
+  renderModal();
+}
+
+function saveNotes() {
+  const el = document.getElementById('notes-textarea');
+  if (el) cardState(openCardId).notes = el.value;
+  saveState();
+}
+
+function resetAllCards() {
+  if (!confirm('Reset all card assignments to Unassigned? This cannot be undone.')) return;
+  const now = new Date().toISOString();
+  CARDS_DEF.forEach(c => {
+    const st = cardState(c.id);
+    if (st.owner !== 'nobody') {
+      st.history.push({ owner: 'nobody', date: now, note: 'Manual reset' });
+      st.owner = 'nobody';
+    }
+  });
+  saveState();
+  renderCards();
+}
+
+function toggleFlag() {
+  const st = cardState(openCardId);
+  st.flagged = !st.flagged;
+  saveState();
+  renderModal();
+  renderCards();
+}
+
+function togglePause() {
+  const st = cardState(openCardId);
+  st.paused = !st.paused;
+  saveState();
+  renderModal();
+  updateFilterChips();
+  renderCards();
+}
+
+// ═══════════════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════════════
+function renderDashboard() {
+  const el = document.getElementById('dashboard-inner');
+
+  // ── Basic stats ─────────────────────────────────────────
+  let daniCount = 0, davidCount = 0, nobody = 0;
+  let daniDaily = 0, davidDaily = 0;
+  let daniEffort = 0, davidEffort = 0;
+  const effortMap = { low: 1, medium: 2, high: 3, none: 2 };
+
+  CARDS_DEF.forEach(c => {
+    const st = cardState(c.id);
+    const e = effortMap[st.effort] || 2;
+    if (st.owner === 'dani') {
+      daniCount++; if (c.daily) daniDaily++; daniEffort += e;
+    } else if (st.owner === 'david') {
+      davidCount++; if (c.daily) davidDaily++; davidEffort += e;
+    } else { nobody++; }
+  });
+
+  const total = daniCount + davidCount;
+  const daniPct = total > 0 ? Math.round((daniCount / total) * 100) : 0;
+  const totalEffort = daniEffort + davidEffort;
+  const daniEffortPct = totalEffort > 0 ? Math.round((daniEffort / totalEffort) * 100) : 50;
+
+  // ── Flagged & unassigned ────────────────────────────────
+  const flagged = CARDS_DEF.filter(c => cardState(c.id).flagged);
+  const unassigned = CARDS_DEF.filter(c => cardState(c.id).owner === 'nobody');
+
+  // ── Longest held ────────────────────────────────────────
+  const now = Date.now();
+  const heldCards = CARDS_DEF
+    .filter(c => cardState(c.id).owner !== 'nobody')
+    .map(c => {
+      const st = cardState(c.id);
+      const ownerEntry = [...(st.history || [])].reverse().find(h => h.owner === st.owner);
+      const days = ownerEntry ? Math.floor((now - new Date(ownerEntry.date).getTime()) / 86400000) : null;
+      return { c, st, days };
+    })
+    .filter(x => x.days !== null && x.days > 0)
+    .sort((a, b) => b.days - a.days)
+    .slice(0, 6);
+
+  // ── By-suit breakdown ────────────────────────────────────
+  const cats = {};
+  CARDS_DEF.forEach(c => {
+    const st = cardState(c.id);
+    if (!cats[c.cat]) cats[c.cat] = { dani: 0, david: 0, nobody: 0 };
+    if (st.owner === 'dani') cats[c.cat].dani++;
+    else if (st.owner === 'david') cats[c.cat].david++;
+    else cats[c.cat].nobody++;
+  });
+
+  // ── Last check-in ───────────────────────────────────────
+  const checkins = state.checkins || [];
+  const lastCI = checkins.length > 0 ? checkins[checkins.length - 1] : null;
+
+  el.innerHTML = `
+    <!-- ① Stats row -->
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px">
+      <div class="stat-card">
+        <div class="stat-num dani">${daniCount}</div>
+        <div class="stat-sub">Dani's Cards</div>
+        <div class="stat-pct" style="color:var(--dani)">${daniPct}% of active</div>
+        <div style="margin-top:8px;font-size:0.75rem;color:var(--muted)">☕ ${daniDaily} daily</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num david">${davidCount}</div>
+        <div class="stat-sub">David's Cards</div>
+        <div class="stat-pct" style="color:var(--david)">${100 - daniPct}% of active</div>
+        <div style="margin-top:8px;font-size:0.75rem;color:var(--muted)">☕ ${davidDaily} daily</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num gray">${nobody}</div>
+        <div class="stat-sub">Unassigned</div>
+        <div class="stat-pct" style="color:var(--nobody)">${Math.round((nobody / CARDS_DEF.length) * 100)}% of all cards</div>
+      </div>
+      <div class="stat-card">
+        <div style="font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);margin-bottom:10px">Effort Balance</div>
+        <div style="display:flex;height:10px;border-radius:5px;overflow:hidden;margin-bottom:8px">
+          <div style="width:${daniEffortPct}%;background:var(--dani);transition:width 0.4s"></div>
+          <div style="width:${100 - daniEffortPct}%;background:var(--david);transition:width 0.4s"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:0.72rem;font-weight:600">
+          <span style="color:var(--dani)">Dani ${daniEffortPct}%</span>
+          <span style="color:var(--david)">David ${100 - daniEffortPct}%</span>
+        </div>
+        <div style="font-size:0.67rem;color:var(--muted);margin-top:4px">weighted by effort level</div>
+      </div>
+    </div>
+
+    <!-- ② Daily Grind load -->
+    <div class="dash-section" style="margin-bottom:16px">
+      <div class="dash-section-title">☕ Daily Grind Load</div>
+      <div style="display:flex;justify-content:space-between;font-size:0.78rem;font-weight:700;margin-bottom:6px">
+        <span style="color:var(--dani)">Dani — ${daniDaily} cards</span>
+        <span style="color:var(--david)">${davidDaily} cards — David</span>
+      </div>
+      <div style="height:10px;background:var(--border);border-radius:5px;overflow:hidden;display:flex">
+        ${(daniDaily + davidDaily) > 0 ? `
+          <div style="width:${Math.round((daniDaily / (daniDaily + davidDaily)) * 100)}%;background:var(--dani);transition:width 0.4s"></div>
+          <div style="width:${Math.round((davidDaily / (daniDaily + davidDaily)) * 100)}%;background:var(--david);transition:width 0.4s"></div>
+        ` : `<div style="width:100%;background:var(--border)"></div>`}
+      </div>
+      <div style="font-size:0.72rem;color:var(--muted);margin-top:6px">Daily grind cards recur every single day — they carry the most invisible load.</div>
+    </div>
+
+    <!-- ③ Last check-in -->
+    ${lastCI ? (() => {
+      const changed = (lastCI.changes || []).filter(ch => ch.from !== ch.to);
+      return `
+      <div class="dash-section" style="margin-bottom:16px;border-left:3px solid var(--david)">
+        <div class="dash-section-title">Last Check-In &middot; ${formatDate(lastCI.date)}</div>
+        ${changed.length === 0
+          ? '<div style="font-size:0.82rem;color:var(--muted)">No assignments changed.</div>'
+          : changed.map(ch => `
+            <div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);font-size:0.82rem">
+              <span class="owner-badge badge-${ch.from}">${ownerLabel(ch.from)}</span>
+              <span style="color:var(--muted)">→</span>
+              <span class="owner-badge badge-${ch.to}">${ownerLabel(ch.to)}</span>
+              <span style="font-weight:600">${ch.cardName}</span>
+              ${ch.note ? `<span style="color:var(--muted);font-size:0.72rem;margin-left:auto">${ch.note}</span>` : ''}
+            </div>`).join('')}
+        ${lastCI.sessionNote ? `<div style="font-size:0.78rem;color:var(--muted);font-style:italic;margin-top:8px">"${lastCI.sessionNote}"</div>` : ''}
+      </div>`;
+    })() : ''}
+
+    <!-- ④ Flagged & unassigned spotlight -->
+    ${(flagged.length > 0 || unassigned.length > 0) ? `
+    <div class="dash-section" style="margin-bottom:16px">
+      <div class="dash-section-title">Spotlight</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+        <div>
+          <div style="font-size:0.75rem;font-weight:700;color:#EF4444;margin-bottom:8px;display:flex;align-items:center;gap:5px;"><svg style="width:13px;height:13px" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="2" x2="5" y2="18"/><polyline points="5,3 15,3 15,10 5,10"/></svg> Flagged for Renegotiation (${flagged.length})</div>
+          ${flagged.length === 0
+            ? '<div style="font-size:0.8rem;color:var(--muted)">None flagged</div>'
+            : flagged.map(c => {
+                const st = cardState(c.id);
+                return `<div style="display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;padding:5px 0;border-bottom:1px solid var(--border)">
+                  <span>${c.name}</span>
+                  <span class="owner-badge badge-${st.owner}" style="font-size:0.6rem">${ownerLabel(st.owner)}</span>
+                </div>`;
+              }).join('')}
+        </div>
+        <div>
+          <div style="font-size:0.75rem;font-weight:700;color:var(--nobody);margin-bottom:8px">◯ Unassigned (${unassigned.length})</div>
+          ${unassigned.length === 0
+            ? '<div style="font-size:0.8rem;color:var(--muted)">All cards assigned!</div>'
+            : unassigned.slice(0, 12).map(c => `
+                <div style="display:flex;justify-content:space-between;font-size:0.8rem;padding:5px 0;border-bottom:1px solid var(--border)">
+                  <span>${c.name}</span>
+                  <span style="font-size:0.68rem;color:var(--muted)">${c.cat}</span>
+                </div>`).join('') +
+              (unassigned.length > 12 ? `<div style="font-size:0.75rem;color:var(--muted);margin-top:6px">+${unassigned.length - 12} more</div>` : '')}
+        </div>
+      </div>
+    </div>
+    ` : ''}
+
+    <!-- ⑤ By-suit breakdown -->
+    <div class="dash-section" style="margin-bottom:16px">
+      <div class="dash-section-title">Cards by Suit</div>
+      ${Object.keys(cats).map(cat => {
+        const d = cats[cat];
+        const catTotal = d.dani + d.david;
+        const dw = catTotal > 0 ? Math.round((d.dani / catTotal) * 100) : 50;
+        return `
+          <div class="cat-row">
+            <div class="cat-name">${cat}</div>
+            <div style="flex:1;height:10px;background:var(--bg);border-radius:5px;overflow:hidden;display:flex">
+              <div style="width:${dw}%;background:var(--dani);transition:width 0.4s"></div>
+              <div style="width:${100 - dw}%;background:var(--david);transition:width 0.4s"></div>
+            </div>
+            <div style="font-size:0.72rem;width:90px;text-align:right;flex-shrink:0">
+              <span style="color:var(--dani);font-weight:600">${d.dani}</span>
+              <span style="color:var(--muted)"> / </span>
+              <span style="color:var(--david);font-weight:600">${d.david}</span>
+              ${d.nobody > 0 ? `<span style="color:var(--nobody)"> · ${d.nobody}✕</span>` : ''}
+            </div>
+          </div>`;
+      }).join('')}
+      <div style="display:flex;justify-content:space-between;font-size:0.68rem;color:var(--muted);margin-top:6px;padding:0 2px">
+        <span style="color:var(--dani)">← more Dani</span>
+        <span style="color:var(--david)">more David →</span>
+      </div>
+    </div>
+
+    <!-- ⑥ Longest held -->
+    ${heldCards.length > 0 ? `
+    <div class="dash-section" style="margin-bottom:16px">
+      <div class="dash-section-title">Longest Held</div>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">
+        ${heldCards.map(({c, st, days}) => `
+          <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--bg);border-radius:8px">
+            <div style="flex:1;min-width:0">
+              <div style="font-size:0.82rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.name}</div>
+              <div style="font-size:0.68rem;color:var(--muted)">${c.cat}</div>
+            </div>
+            <div style="text-align:right;flex-shrink:0">
+              <span class="owner-badge badge-${st.owner}" style="font-size:0.6rem">${ownerLabel(st.owner)}</span>
+              <div style="font-size:0.68rem;color:var(--muted);margin-top:3px">${days}d</div>
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>
+    ` : ''}
+
+    <!-- ⑦ Balance over time -->
+    ${checkins.length >= 2 ? `
+    <div class="dash-section" style="margin-bottom:16px">
+      <div class="dash-section-title">Balance Over Time</div>
+      ${renderBalanceChart(checkins.slice(-12))}
+    </div>
+    ` : `
+    <div class="dash-section" style="margin-bottom:16px">
+      <div class="dash-section-title">Balance Over Time</div>
+      <div style="font-size:0.82rem;color:var(--muted)">Complete at least 2 check-ins to see how the balance shifts over time.</div>
+    </div>
+    `}
+
+    <!-- Recent changes -->
+    <div class="dash-section" style="margin-bottom:16px">
+      <div class="dash-section-title">Recent Changes</div>
+      ${renderGlobalHistory()}
+    </div>
+  `;
+}
+
+function renderBalanceChart(checkins) {
+  const W = 560, H = 130, PL = 36, PR = 50, PT = 14, PB = 28;
+  const IW = W - PL - PR, IH = H - PT - PB;
+  const pts = checkins.map(r => {
+    const snap = r.snapshot || {};
+    const vals = Object.values(snap);
+    const d = vals.filter(o => o === 'dani').length;
+    const dv = vals.filter(o => o === 'david').length;
+    const t = d + dv;
+    return t > 0 ? Math.round((d / t) * 100) : 50;
+  });
+  const n = pts.length;
+  const xStep = n > 1 ? IW / (n - 1) : IW;
+  const yOf = p => PT + IH * (1 - p / 100);
+  const midY = yOf(50);
+  const polyPts = pts.map((p, i) => `${PL + i * xStep},${yOf(p)}`).join(' ');
+
+  const labels = checkins.map((r, i) => {
+    const d = new Date(r.date);
+    const lbl = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    return `<text x="${PL + i * xStep}" y="${H - 4}" text-anchor="middle" font-size="9" fill="#9CA3AF">${lbl}</text>`;
+  }).join('');
+
+  const pctLabels = [0, 25, 50, 75, 100].map(p => {
+    const y = yOf(p);
+    return `<text x="${PL - 4}" y="${y + 3}" text-anchor="end" font-size="9" fill="#9CA3AF">${p}%</text>
+            <line x1="${PL}" y1="${y}" x2="${PL + IW}" y2="${y}" stroke="${p === 50 ? '#CBD5E1' : '#F1F5F9'}" stroke-width="${p === 50 ? 1.5 : 1}" stroke-dasharray="${p === 50 ? '4,3' : '2,4'}"/>`;
+  }).join('');
+
+  const dots = pts.map((p, i) => {
+    const col = p > 52 ? '#C5252F' : p < 48 ? '#00A5A5' : '#8A9099';
+    return `<circle cx="${PL + i * xStep}" cy="${yOf(p)}" r="4.5" fill="${col}" stroke="white" stroke-width="1.5"/>
+            <title>${checkins[i] ? new Date(checkins[i].date).toLocaleDateString() : ''}: Dani ${p}% / David ${100 - p}%</title>`;
+  }).join('');
+
+  return `
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">
+      ${pctLabels}
+      <polyline points="${polyPts}" fill="none" stroke="#C5252F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+      ${dots}
+      ${labels}
+      <text x="${PL + IW + 6}" y="${yOf(75)}" font-size="9" fill="#C5252F">Dani</text>
+      <text x="${PL + IW + 6}" y="${yOf(25)}" font-size="9" fill="#00A5A5">David</text>
+    </svg>
+    <div style="font-size:0.72rem;color:var(--muted);margin-top:2px">Each dot is a check-in snapshot. Points above 50% = Dani holds more assigned cards.</div>
+  `;
+}
+
+function renderGlobalHistory() {
+  const all = [];
+  CARDS_DEF.forEach(c => {
+    const st = cardState(c.id);
+    (st.history || []).forEach(h => all.push({ ...h, cardName: c.name }));
+  });
+  all.sort((a, b) => new Date(b.date) - new Date(a.date));
+  const recent = all.slice(0, 30);
+  if (recent.length === 0) return '<div style="font-size:0.82rem;color:var(--muted)">No changes yet. Start assigning cards.</div>';
+  return `<div class="global-history">${recent.map(h => {
+    const bc = h.owner === 'dani' ? 'badge-dani' : h.owner === 'david' ? 'badge-david' : 'badge-nobody';
+    const lbl = h.owner === 'dani' ? 'Dani' : h.owner === 'david' ? 'David' : 'N/A';
+    return `<div class="gh-item">
+      <span class="owner-badge gh-badge ${bc}">${lbl}</span>
+      <div><div class="gh-card-name">${h.cardName}</div>${h.note ? `<div style="font-size:0.72rem;color:var(--muted);font-style:italic">${h.note}</div>` : ''}</div>
+      <div class="gh-date">${formatDate(h.date)}</div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+// ═══════════════════════════════════════════════════════
+// CHECK-IN  — book-based structured deck review
+// ═══════════════════════════════════════════════════════
+
+// ci = { startOwners, notes, sessionNote, gratitudeDani, gratitudeDavid, unicornDani, unicornDavid }
+let ci = null;
+
+function renderCheckinLanding() {
+  ci = null;
+  const wrap = document.getElementById('checkin-wrap-inner');
+  wrap.innerHTML = `
+    <div class="ci-landing">
+      <h2>Fair Play Check-In</h2>
+      <p>A structured deck review — sit down together, no phones. The goal isn't 50/50, it's <em>what's fair given your life right now</em>.</p>
+      <div class="ci-cpe-box" style="text-align:left;margin:16px 0">
+        <strong>The core rule:</strong> Whoever holds a card owns all three phases —
+        <strong>Conception</strong> (noticing it needs to happen),
+        <strong>Planning</strong> (figuring out how/when/who), and
+        <strong>Execution</strong> (doing it). Most friction comes from split CPE.
+      </div>
+      <button class="btn btn-primary" onclick="startCheckin()">Start Check-In</button>
+      <button class="btn btn-secondary" style="margin-left:8px" onclick="showCheckinHistory()">Past Check-Ins</button>
+    </div>
+  `;
+}
+
+function startCheckin(showAll) {
+  const startOwners = {};
+  CARDS_DEF.forEach(c => { startOwners[c.id] = cardState(c.id).owner; });
+  ci = { startOwners, notes: {}, sessionNote: '', decisions: '', gratitudeDani: '', gratitudeDavid: '', unicornDani: null, unicornDavid: null };
+
+  const wrap = document.getElementById('checkin-wrap-inner');
+  const today = new Date().toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric', year:'numeric' });
+
+  // By default show only assigned + flagged. showAll overrides.
+  const assigned = CARDS_DEF.filter(c => {
+    const st = cardState(c.id);
+    return !st.paused && (showAll || st.owner !== 'nobody' || st.flagged);
+  });
+  const allActive = CARDS_DEF.filter(c => !cardState(c.id).paused);
+  const skippedCount = allActive.length - assigned.length;
+
+  const dailyCards = assigned.filter(c => c.daily);
+  const nonDailyBySuit = {};
+  assigned.filter(c => !c.daily).forEach(c => {
+    if (!nonDailyBySuit[c.cat]) nonDailyBySuit[c.cat] = [];
+    nonDailyBySuit[c.cat].push(c);
+  });
+
+  wrap.innerHTML = `
+    <!-- Sticky header -->
+    <div style="position:sticky;top:0;z-index:20;background:var(--bg);padding:12px 0 10px;margin-bottom:4px">
+      <div style="background:white;border-radius:10px;padding:14px 18px;box-shadow:var(--shadow);display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
+        <div>
+          <div style="font-weight:800;font-size:1rem">Check-In · ${today}</div>
+          <div style="font-size:0.75rem;color:var(--muted);margin-top:2px">
+            ${assigned.length} cards in review
+            ${skippedCount > 0 && !showAll ? ` · <button onclick="startCheckin(true)" style="background:none;border:none;color:var(--david);cursor:pointer;font-size:0.75rem;padding:0;text-decoration:underline">+ show ${skippedCount} unassigned</button>` : ''}
+            ${showAll && skippedCount > 0 ? ` · <button onclick="startCheckin(false)" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:0.75rem;padding:0;text-decoration:underline">hide unassigned</button>` : ''}
+          </div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-secondary" onclick="renderCheckinLanding()">Cancel</button>
+          <button class="btn btn-primary" onclick="saveCheckin()">Save Check-In</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Phase 1: Open with gratitude -->
+    <div class="ci-phase">
+      <div class="ci-phase-title">1 · Open with Gratitude</div>
+      <p style="font-size:0.82rem;color:var(--muted);margin-bottom:14px">Before reviewing cards, each person names something the other carried well this week. Read them aloud.</p>
+      <div class="ci-gratitude-row">
+        <div>
+          <div style="font-size:0.78rem;font-weight:700;color:var(--dani);margin-bottom:4px">Dani, what did you appreciate about David this week?</div>
+          <textarea class="ci-gratitude-input" rows="2" placeholder="Something specific David handled or carried…" oninput="ci.gratitudeDavid=this.value"></textarea>
+        </div>
+        <div>
+          <div style="font-size:0.78rem;font-weight:700;color:var(--david);margin-bottom:4px">David, what did you appreciate about Dani this week?</div>
+          <textarea class="ci-gratitude-input" rows="2" placeholder="Something specific Dani handled or carried…" oninput="ci.gratitudeDani=this.value"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- Phase 2: Daily Grind first -->
+    <div class="ci-phase">
+      <div class="ci-phase-title">2 · Daily Grind (${dailyCards.length} cards) — review these first</div>
+      <p style="font-size:0.82rem;color:var(--muted);margin-bottom:14px">These recur every day. Check that the holder owns Conception + Planning + Execution — not just the doing.</p>
+      <div class="ci-list" id="ci-daily-list">
+        ${dailyCards.length > 0 ? dailyCards.map(c => renderCiRow(c)).join('') : '<div style="font-size:0.82rem;color:var(--muted);padding:8px 0">No daily grind cards currently assigned.</div>'}
+      </div>
+    </div>
+
+    <!-- Phase 3: All other cards by suit -->
+    <div class="ci-phase">
+      <div class="ci-phase-title">3 · All Other Cards by Suit</div>
+      <div id="ci-suit-list">
+        ${Object.keys(nonDailyBySuit).length > 0
+          ? Object.keys(nonDailyBySuit).map(suit => `
+              <div class="ci-section-header">${suit} <span class="cat-count">${nonDailyBySuit[suit].length}</span></div>
+              ${nonDailyBySuit[suit].map(c => renderCiRow(c)).join('')}
+            `).join('')
+          : '<div style="font-size:0.82rem;color:var(--muted);padding:8px 0">No other cards currently assigned.</div>'}
+      </div>
+    </div>
+
+    <!-- Phase 4: Decisions log -->
+    <div class="ci-phase">
+      <div class="ci-phase-title">4 · Decisions & Agreements</div>
+      <p style="font-size:0.82rem;color:var(--muted);margin-bottom:10px">Record any agreements you made this session — changes in approach, temporary arrangements, things to revisit. These are saved permanently with this check-in.</p>
+      <textarea class="ci-gratitude-input" rows="4" placeholder="e.g. David will handle school forms through end of year. We agreed to revisit the pets card in a month. Morning routine stays with Dani while she WFH…" oninput="ci.decisions=this.value"></textarea>
+    </div>
+
+    <!-- Phase 5: Wild Cards -->
+    <div class="ci-phase">
+      <div class="ci-phase-title">5 · Wild Cards Active?</div>
+      <p style="font-size:0.82rem;color:var(--muted);margin-bottom:10px">Wild Cards temporarily overwhelm the system. Name any active ones so both of you acknowledge the extra load.</p>
+      <textarea class="ci-gratitude-input" rows="2" placeholder="Any Wild Cards active right now? (illness, home project, family crisis, job change…)" oninput="ci.sessionNote=this.value"></textarea>
+    </div>
+
+    <!-- Phase 6: Unicorn Space -->
+    <div class="ci-phase">
+      <div class="ci-phase-title">6 · Unicorn Space</div>
+      <p style="font-size:0.82rem;color:var(--muted);margin-bottom:14px">Did each of you get protected time for your personal interests this week? This is non-negotiable for the whole system to work.</p>
+      <div class="ci-unicorn-row">
+        <div class="ci-unicorn-person">
+          <div class="ci-unicorn-label" style="color:var(--dani)">Dani got Unicorn Space?</div>
+          <div class="ci-yn-btns">
+            <button class="ci-yn" id="uni-dani-yes" onclick="setUnicorn('dani','yes')">Yes</button>
+            <button class="ci-yn" id="uni-dani-no" onclick="setUnicorn('dani','no')">No</button>
+          </div>
+        </div>
+        <div class="ci-unicorn-person">
+          <div class="ci-unicorn-label" style="color:var(--david)">David got Unicorn Space?</div>
+          <div class="ci-yn-btns">
+            <button class="ci-yn" id="uni-david-yes" onclick="setUnicorn('david','yes')">Yes</button>
+            <button class="ci-yn" id="uni-david-no" onclick="setUnicorn('david','no')">No</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="text-align:right;margin-bottom:40px;padding-bottom:20px">
+      <button class="btn btn-secondary" onclick="renderCheckinLanding()">Cancel</button>
+      <button class="btn btn-primary" style="margin-left:8px" onclick="saveCheckin()">Save Check-In</button>
+    </div>
+  `;
+}
+function setUnicorn(who, val) {
+  if (!ci) return;
+  if (who === 'dani') ci.unicornDani = val;
+  else ci.unicornDavid = val;
+  ['yes','no'].forEach(v => {
+    const btn = document.getElementById(`uni-${who}-${v}`);
+    if (btn) btn.className = 'ci-yn' + (v === val ? (val === 'yes' ? ' yes' : ' no') : '');
+  });
+}
+
+function renderCiRow(c) {
+  const st = cardState(c.id);
+  const changed = ci && ci.startOwners[c.id] !== st.owner;
+  return `
+    <div class="ci-row owner-${st.owner}${changed ? ' ci-changed' : ''}" id="ci-row-${c.id}">
+      <div class="ci-info">
+        <div class="ci-name">${c.name}${c.daily ? ' ☕' : ''}${c.unicorn ? ' ☺' : ''}${changed ? ' <span style="font-size:0.65rem;background:#FCD34D;border-radius:4px;padding:1px 5px;color:#78350F">changed</span>' : ''}</div>
+        <div class="ci-cat">${c.cat}</div>
+      </div>
+      <div class="ci-btns">
+        <button class="ci-btn ${st.owner==='dani'  ? 'active-dani'  : ''}" onclick="ciSetOwner(${c.id},'dani')">Dani</button>
+        <button class="ci-btn ${st.owner==='david' ? 'active-david' : ''}" onclick="ciSetOwner(${c.id},'david')">David</button>
+        <button class="ci-btn ${st.owner==='nobody'? 'active-nobody': ''}" onclick="ciSetOwner(${c.id},'nobody')">N/A</button>
+      </div>
+      <input class="ci-note-input" placeholder="Note…" value="${(ci && ci.notes[c.id]) || ''}"
+        oninput="if(ci) ci.notes[${c.id}]=this.value">
+    </div>
+  `;
+}
+
+function ciSetOwner(id, owner) {
+  const st = cardState(id);
+  if (st.owner === owner) return;
+  st.owner = owner;
+  saveState();
+  const row = document.getElementById('ci-row-' + id);
+  if (row) {
+    const noteVal = (ci && ci.notes[id]) || '';
+    row.outerHTML = renderCiRow(cardDef(id));
+    const newInput = document.querySelector(`#ci-row-${id} .ci-note-input`);
+    if (newInput) newInput.value = noteVal;
+  }
+  updateBalanceBar();
+}
+
+function saveCheckin() {
+  if (!ci) return;
+  const now = new Date().toISOString();
+  const changes = [];
+  CARDS_DEF.forEach(c => {
+    const st = cardState(c.id);
+    const from = ci.startOwners[c.id];
+    const to = st.owner;
+    const note = (ci.notes[c.id] || '').trim();
+    if (from !== to || note) {
+      if (from !== to) {
+        st.history.push({ owner: to, date: now, note: note ? `Check-in: ${note}` : 'Check-in reassignment' });
+      }
+      // Also append card-level note to the card's persistent notes
+      if (note) {
+        const dateStr = new Date(now).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        st.notes = st.notes ? st.notes + '\n\n' + dateStr + ' (check-in): ' + note : dateStr + ' (check-in): ' + note;
+      }
+      changes.push({ cardId: c.id, cardName: c.name, from, to, note });
+    }
+  });
+
+  const record = {
+    date: now,
+    decisions: (ci.decisions || '').trim(),
+    sessionNote: ci.sessionNote.trim(),
+    gratitudeDani: ci.gratitudeDani.trim(),
+    gratitudeDavid: ci.gratitudeDavid.trim(),
+    unicornDani: ci.unicornDani,
+    unicornDavid: ci.unicornDavid,
+    changes,
+    snapshot: Object.fromEntries(CARDS_DEF.map(c => [c.id, cardState(c.id).owner]))
+  };
+
+  if (!state.checkins) state.checkins = [];
+  state.checkins.push(record);
+  saveState();
+  renderCards();
+
+  const wrap = document.getElementById('checkin-wrap-inner');
+  const changed = changes.filter(ch => ch.from !== ch.to);
+  const noted  = changes.filter(ch => ch.from === ch.to && ch.note);
+
+  wrap.innerHTML = `
+    <div class="ci-summary">
+      <h3>Check-In Saved ✓</h3>
+      <p style="font-size:0.82rem;color:var(--muted);margin:6px 0 16px">
+        ${formatDate(now)} · ${changed.length} card${changed.length !== 1 ? 's' : ''} reassigned · ${noted.length} note${noted.length !== 1 ? 's' : ''} added
+      </p>
+
+      ${(record.gratitudeDani || record.gratitudeDavid) ? `
+        <div class="section-label" style="margin-bottom:8px">Gratitude</div>
+        ${record.gratitudeDavid ? `<div class="ci-hist-note" style="margin-bottom:6px"><strong style="color:var(--dani)">Dani → David:</strong> "${record.gratitudeDavid}"</div>` : ''}
+        ${record.gratitudeDani ? `<div class="ci-hist-note" style="margin-bottom:14px"><strong style="color:var(--david)">David → Dani:</strong> "${record.gratitudeDani}"</div>` : ''}
+      ` : ''}
+
+      ${record.decisions ? `
+        <div class="section-label" style="margin-bottom:8px">Decisions & Agreements</div>
+        <div class="ci-hist-note" style="margin-bottom:14px;white-space:pre-wrap">${record.decisions}</div>
+      ` : ''}
+
+      ${record.sessionNote ? `<div class="ci-hist-note" style="margin-bottom:14px"><strong>Wild Cards:</strong> ${record.sessionNote}</div>` : ''}
+
+      ${(record.unicornDani || record.unicornDavid) ? `
+        <div class="section-label" style="margin-bottom:8px">Unicorn Space</div>
+        <div style="font-size:0.82rem;margin-bottom:14px">
+          ${record.unicornDani ? `<span style="color:var(--dani);font-weight:600">Dani: ${record.unicornDani === 'yes' ? '✓ Yes' : '✗ No'}</span>` : ''}
+          ${record.unicornDani && record.unicornDavid ? ' · ' : ''}
+          ${record.unicornDavid ? `<span style="color:var(--david);font-weight:600">David: ${record.unicornDavid === 'yes' ? '✓ Yes' : '✗ No'}</span>` : ''}
+        </div>
+      ` : ''}
+
+      ${changed.length > 0 ? `
+        <div class="section-label" style="margin-bottom:8px">Reassigned</div>
+        ${changed.map(ch => `
+          <div class="ci-log-item">
+            <span class="owner-badge badge-${ch.from}">${ownerLabel(ch.from)}</span>
+            <span class="ci-arrow">→</span>
+            <span class="owner-badge badge-${ch.to}">${ownerLabel(ch.to)}</span>
+            <div style="flex:1"><div style="font-weight:600">${ch.cardName}</div>${ch.note ? `<div style="font-size:0.72rem;color:var(--muted)">${ch.note}</div>` : ''}</div>
+          </div>`).join('')}
+      ` : '<p style="font-size:0.82rem;color:var(--muted)">No assignments changed this session.</p>'}
+
+      <div style="display:flex;gap:8px;margin-top:20px;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="renderCheckinLanding()">Done</button>
+        <button class="btn btn-secondary" onclick="setView('cards')">Back to Cards</button>
+        <button class="btn btn-secondary" onclick="exportCheckin(${state.checkins.length - 1})">↓ Copy as Text</button>
+      </div>
+    </div>
+  `;
+  ci = null;
+}
+function ownerLabel(o) { return o === 'dani' ? 'Dani' : o === 'david' ? 'David' : 'N/A'; }
+
+function showCheckinHistory() {
+  const wrap = document.getElementById('checkin-wrap-inner');
+  if (!state.checkins || state.checkins.length === 0) {
+    wrap.innerHTML = `
+      <div class="ci-summary">
+        <p style="font-size:0.85rem;color:var(--muted)">No check-ins recorded yet.</p>
+        <button class="btn btn-secondary" style="margin-top:12px" onclick="renderCheckinLanding()">Back</button>
+      </div>`;
+    return;
+  }
+  const records = [...state.checkins].reverse();
+  wrap.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <strong style="font-size:1rem">Past Check-Ins (${records.length})</strong>
+      <button class="btn btn-secondary" onclick="renderCheckinLanding()">Back</button>
+    </div>
+    ${records.map((r, revIdx) => {
+      const idx = state.checkins.length - 1 - revIdx;
+      const changed = (r.changes || []).filter(ch => ch.from !== ch.to);
+      const noted   = (r.changes || []).filter(ch => ch.from === ch.to && ch.note);
+      return `
+        <div class="ci-summary" style="margin-bottom:12px">
+          <div class="ci-hist-header">
+            <div class="ci-hist-date">${formatDate(r.date)}</div>
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="ci-hist-meta">${changed.length} reassigned · ${noted.length} noted</div>
+              <button class="btn btn-secondary" style="padding:3px 10px;font-size:0.7rem" onclick="exportCheckin(${idx})">↓ Copy</button>
+            </div>
+          </div>
+          ${(r.gratitudeDavid || r.gratitudeDani) ? `
+            <div style="font-size:0.78rem;margin:8px 0">
+              ${r.gratitudeDavid ? `<div class="ci-hist-note" style="margin-bottom:4px"><strong style="color:var(--dani)">Dani → David:</strong> "${r.gratitudeDavid}"</div>` : ''}
+              ${r.gratitudeDani ? `<div class="ci-hist-note"><strong style="color:var(--david)">David → Dani:</strong> "${r.gratitudeDani}"</div>` : ''}
+            </div>` : ''}
+          ${r.decisions ? `<div class="ci-hist-note" style="margin-bottom:8px;white-space:pre-wrap"><strong>Decisions:</strong> ${r.decisions}</div>` : ''}
+          ${r.sessionNote ? `<div class="ci-hist-note" style="margin-bottom:8px"><strong>Wild Cards:</strong> ${r.sessionNote}</div>` : ''}
+          ${(r.unicornDani || r.unicornDavid) ? `
+            <div style="font-size:0.8rem;margin-bottom:8px">
+              ${r.unicornDani ? `<span style="color:var(--dani)">Dani ☺: ${r.unicornDani === 'yes' ? '✓' : '✗'}</span>` : ''}
+              ${r.unicornDani && r.unicornDavid ? ' · ' : ''}
+              ${r.unicornDavid ? `<span style="color:var(--david)">David ☺: ${r.unicornDavid === 'yes' ? '✓' : '✗'}</span>` : ''}
+            </div>` : ''}
+          ${changed.length > 0 ? changed.map(ch => `
+            <div class="ci-log-item">
+              <span class="owner-badge badge-${ch.from}">${ownerLabel(ch.from)}</span>
+              <span class="ci-arrow">→</span>
+              <span class="owner-badge badge-${ch.to}">${ownerLabel(ch.to)}</span>
+              <div style="flex:1"><span style="font-weight:600">${ch.cardName}</span>${ch.note ? `<span style="color:var(--muted);font-size:0.72rem"> — ${ch.note}</span>` : ''}</div>
+            </div>`).join('') : '<div style="font-size:0.8rem;color:var(--muted);padding:4px 0">No assignments changed.</div>'}
+        </div>`;
+    }).join('')}
+  `;
+}
+
+function exportCheckin(idx) {
+  const r = state.checkins[idx];
+  if (!r) return;
+  const changed = (r.changes || []).filter(ch => ch.from !== ch.to);
+  const noted   = (r.changes || []).filter(ch => ch.from === ch.to && ch.note);
+  const lines = [
+    'FAIR PLAY CHECK-IN',
+    formatDate(r.date),
+    '─'.repeat(40),
+  ];
+  if (r.gratitudeDavid) lines.push('', 'Dani appreciated David for:', r.gratitudeDavid);
+  if (r.gratitudeDani)  lines.push('', 'David appreciated Dani for:', r.gratitudeDani);
+  if (r.decisions) lines.push('', 'DECISIONS & AGREEMENTS:', r.decisions);
+  if (r.sessionNote) lines.push('', 'WILD CARDS:', r.sessionNote);
+  if (r.unicornDani || r.unicornDavid) {
+    lines.push('', 'UNICORN SPACE:');
+    if (r.unicornDani)  lines.push('  Dani: ' + (r.unicornDani === 'yes' ? '✓ Yes' : '✗ No'));
+    if (r.unicornDavid) lines.push('  David: ' + (r.unicornDavid === 'yes' ? '✓ Yes' : '✗ No'));
+  }
+  if (changed.length > 0) {
+    lines.push('', 'REASSIGNED (' + changed.length + '):');
+    changed.forEach(ch => {
+      lines.push('  ' + ch.cardName + ': ' + ownerLabel(ch.from) + ' → ' + ownerLabel(ch.to) + (ch.note ? ' (' + ch.note + ')' : ''));
+    });
+  }
+  if (noted.length > 0) {
+    lines.push('', 'NOTES:');
+    noted.forEach(ch => lines.push('  ' + ch.cardName + ': ' + ch.note));
+  }
+  const text = lines.join('\n');
+  navigator.clipboard.writeText(text).then(() => {
+    alert('Check-in copied to clipboard!');
+  }).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    alert('Copied to clipboard!');
+  });
+}
+// ═══════════════════════════════════════════════════════
+// BALANCE BAR (standalone update so quick-assign doesn't repaint grid)
+// ═══════════════════════════════════════════════════════
+function updateBalanceBar() {
+  let daniCount = 0, davidCount = 0, nobody = 0;
+  CARDS_DEF.forEach(c => {
+    const st = cardState(c.id);
+    if (st.paused) return;
+    if (st.owner === 'dani') daniCount++;
+    else if (st.owner === 'david') davidCount++;
+    else nobody++;
+  });
+  const total = daniCount + davidCount;
+  const daniPct = total > 0 ? Math.round((daniCount / total) * 100) : 50;
+  const davidPct = 100 - daniPct;
+  document.getElementById('bal-fill').style.width = daniPct + '%';
+  document.getElementById('bal-fill-david').style.width = davidPct + '%';
+  document.getElementById('bal-counts').textContent =
+    `Dani: ${daniCount} · David: ${davidCount} · Unassigned: ${nobody}`;
+}
+
+// ═══════════════════════════════════════════════════════
+// UTILITIES
+// ═══════════════════════════════════════════════════════
+function formatDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+// ═══════════════════════════════════════════════════════
+// SPOTLIGHT SEARCH
+// ═══════════════════════════════════════════════════════
+let spotlightFocusIdx = -1;
+
+function openSpotlight() {
+  const el = document.getElementById('spotlight');
+  el.classList.add('open');
+  const inp = document.getElementById('spotlight-input');
+  inp.value = '';
+  inp.focus();
+  spotlightFocusIdx = -1;
+  spotlightSearch();
+}
+
+function closeSpotlight(e) {
+  if (!e || e.target === document.getElementById('spotlight')) {
+    document.getElementById('spotlight').classList.remove('open');
+  }
+}
+
+function spotlightSearch() {
+  const q = document.getElementById('spotlight-input').value.toLowerCase().trim();
+  const results = document.getElementById('spotlight-results');
+  spotlightFocusIdx = -1;
+  const matches = q
+    ? CARDS_DEF.filter(c => c.name.toLowerCase().includes(q) || c.cat.toLowerCase().includes(q)).slice(0, 12)
+    : CARDS_DEF.slice(0, 10);
+  if (matches.length === 0) {
+    results.innerHTML = '<div class="spotlight-empty">No cards found.</div>';
+    return;
+  }
+  results.innerHTML = matches.map((c, i) => {
+    const st = cardState(c.id);
+    const ownerDot = st.owner === 'dani' ? `<span style="color:var(--dani);font-weight:700">Dani</span>` :
+                     st.owner === 'david' ? `<span style="color:var(--david);font-weight:700">David</span>` :
+                     `<span style="color:var(--nobody)">Unassigned</span>`;
+    return `<div class="spotlight-item" data-id="${c.id}" onclick="spotlightOpen(${c.id})">
+      <div class="spotlight-item-name">${c.name}${c.daily ? ' ☕' : ''}${c.unicorn ? ' ☺' : ''}</div>
+      <div class="spotlight-item-meta">${c.cat}</div>
+      <div style="font-size:0.72rem">${ownerDot}</div>
+    </div>`;
+  }).join('');
+}
+
+function spotlightOpen(id) {
+  closeSpotlight();
+  document.getElementById('spotlight').classList.remove('open');
+  openCard(id);
+}
+
+function spotlightKey(e) {
+  const items = document.querySelectorAll('.spotlight-item');
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    spotlightFocusIdx = Math.min(spotlightFocusIdx + 1, items.length - 1);
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    spotlightFocusIdx = Math.max(spotlightFocusIdx - 1, 0);
+  } else if (e.key === 'Enter' && spotlightFocusIdx >= 0) {
+    const id = parseInt(items[spotlightFocusIdx].dataset.id);
+    spotlightOpen(id);
+    return;
+  } else if (e.key === 'Escape') {
+    closeSpotlight({target: document.getElementById('spotlight')});
+    return;
+  }
+  items.forEach((el, i) => el.classList.toggle('focused', i === spotlightFocusIdx));
+  if (spotlightFocusIdx >= 0) items[spotlightFocusIdx].scrollIntoView({ block: 'nearest' });
+}
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closeModal();
+    closeSpotlight({ target: document.getElementById('spotlight') });
+  }
+  if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+    e.preventDefault();
+    openSpotlight();
+  }
+});
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+function initApp() {
+  renderCards();
+  updateBalanceBar();
+  updateFilterChips();
+}
+</script>
+</body>
+</html>
